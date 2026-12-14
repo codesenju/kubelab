@@ -107,7 +107,8 @@
               name: crowdsec
               username: "{{ crowdsec_db_username }}"
               secretName: crowdsec-postgres-secrets
-              # size: 1Gi
+              # 20Gi was exhausted by unarchived WAL after s3-creds lost its REGION key
+              size: 40Gi
               storageClassName: "{{ postgres_storage_class_name }}"
             bootstrap:
               mode: initdb
@@ -119,6 +120,7 @@
                 credentialsSecretName: s3-creds
                 accessKeyId: ACCESS_KEY_ID
                 secretAccessKey: SECRET_ACCESS_KEY
+                region: REGION
             scheduledBackup:
               enabled: true
               # cron: "0 0 2 * * *"
