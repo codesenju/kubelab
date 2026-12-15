@@ -4,7 +4,7 @@ kind: Kustomization
 images:
   - name: IMAGE_NAME
     newName: "sonatype/nexus3"
-    newTag: "3.90.2-alpine"
+    newTag: "3.98.6-alpine"
 
 patches:
   - path: httproute-patch.yaml
