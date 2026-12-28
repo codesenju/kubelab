@@ -35,13 +35,25 @@
               helm:
                 releaseName: cnpg
                 values: |
+                  # 100m/128Mi + default probes caused a liveness-kill loop when the
+                  # operator had to sync a large pod cache (e.g. after an eviction storm).
+                  # Chart 0.28.0 does not expose probe timeoutSeconds, so give it more
+                  # CPU and a longer startup/liveness window instead.
                   resources:
                     requests:
-                      cpu: 25m
-                      memory: 64Mi
-                    limits:
                       cpu: 100m
                       memory: 128Mi
+                    limits:
+                      cpu: 500m
+                      memory: 256Mi
+                  webhook:
+                    livenessProbe:
+                      initialDelaySeconds: 30
+                    readinessProbe:
+                      initialDelaySeconds: 10
+                    startupProbe:
+                      failureThreshold: 30
+                      periodSeconds: 10
             destination:
               server: https://kubernetes.default.svc
               namespace: "{{ target_namespace }}"

@@ -113,7 +113,10 @@
             bootstrap:
               mode: initdb
             archiveDestination:
-              s3Path: "s3://cnpg/backup3"
+              # backup3/crowdsec-postgres holds the archive of the pre-Dec-2026 cluster;
+              # barman refuses to mix systems ("Expected empty archive"), which left
+              # 67G of WAL unarchived and drove node-wide disk-pressure evictions.
+              s3Path: "s3://cnpg/backup4"
               endpointURL: "https://{{ rustfs_endpoint }}"
               # retentionPolicy: "5d"
               s3:
