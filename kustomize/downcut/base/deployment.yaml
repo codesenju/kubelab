@@ -39,7 +39,11 @@ spec:
       containers:
       - name: downcut
         image: IMAGE_TEMPLATE
-        imagePullPolicy: Always
+        # IfNotPresent: the registry (Nexus) lives on the homelab; with Always,
+        # any restart during a homelab outage left downcut in ImagePullBackOff.
+        # Note: pushing a new :stable now needs a pod restart on a fresh node
+        # or `crictl rmi` to be picked up — prefer immutable tags for releases.
+        imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 8787
           name: http
