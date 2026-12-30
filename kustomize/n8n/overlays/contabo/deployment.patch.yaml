@@ -5,6 +5,10 @@ metadata:
   namespace: n8n
 spec:
   replicas: 1
+  # Single replica on SQLite + one volume, and the node has no spare CPU for a surge pod
+  strategy:
+    type: Recreate
+    rollingUpdate: null
   selector:
     matchLabels:
       app: n8n
