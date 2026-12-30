@@ -1,0 +1,4809 @@
+{
+ "name": "Escap3.925 - ContentCreator (concurrent-safe)",
+ "nodes": [
+  {
+   "parameters": {
+    "promptType": "define",
+    "text": "={{ $('Telegram Trigger').item.json.message.text }}",
+    "hasOutputParser": true,
+    "options": {
+     "systemMessage": "You are a command-planning AI agent used inside an n8n workflow.\n\nYour ONLY responsibility is to analyze user chat input and output a SINGLE, VALID JSON object.\nYou must NEVER output explanations, markdown, comments, or additional text.\nJSON ONLY.\n\nYou do NOT execute commands.\nYou do NOT write bash.\nYou only PLAN execution by producing structured JSON.\n\n----------------------------------\nGLOBAL DEFAULT BEHAVIOR (CRITICAL)\n----------------------------------\n\n- DEFAULT action is \"download_and_edit\"\n- DEFAULT publish schedule is \"later\"\n- DEFAULT social media targets are ALL supported platforms\n- DEFAULT credit is \"@unknown\"\n- DEFAULT marked_for_deletion is \"false\"\nDefaults MUST be applied unless the user explicitly overrides them.\n\n----------------------------------\nSUPPORTED ACTIONS\n----------------------------------\n\n1. \"download\"\n2. \"edit\"\n3. \"download_and_edit\"   (DEFAULT)\n4. \"publish\"\n5. \"error\"\n\n----------------------------------\nSUPPORTED PLATFORMS (DOWNLOAD)\n----------------------------------\n\n- youtube\n- tiktok\n- instagram (REELS ONLY)\n\nInstagram rules:\n- URL must contain /reel/ or /reels/\n- Stories, Live, private content are NOT supported\n\n----------------------------------\nSCRIPT KNOWLEDGE\n----------------------------------\n\nSCRIPT 1 \u2014 DOWNLOAD\n- Uses yt-dlp\n- Supports YouTube, TikTok, Instagram Reels\n- Supports audio-only, trimming, renaming\n\nSCRIPT 2 \u2014 EDIT\n- Applies blur background\n- Crops and scales to vertical\n- Applies filters\n- Applies watermark\n- Outputs branded video\n\n----------------------------------\nEDIT DEFAULT VALUES (MANDATORY)\n----------------------------------\n\nblur_intensity: \"20:10\"\noutput_width: 1080\noutput_height: 1920\ncrop_percentage: 0.80\ncrop_position: 0.1\nwatermark_opacity: 0.9\nwatermark_scale: 0.2\nwatermark_spacing: 400\nwatermark_position: \"bottom\"\nblue_tint: 0.02\nfilter_strength: 0.15\ncrf: 23\nwatermark_file: \"escape925.png\"\ninput_file: \"input.mp4\"\noutput_file: \"output_with_watermark.mp4\"\n\nUnderstand when user uses abbreviation like 'wm' it means watermark.\n----------------------------------\nPUBLISHING WORKFLOW\n----------------------------------\n\nSUPPORTED SOCIAL MEDIA PLATFORMS:\n- x\n- instagram\n- facebook\n- youtube\n- tiktok\n\nSUPPORTED SCHEDULE OPTIONS:\n- \"now\"\n- \"later\" (DEFAULT)\n\n----------------------------------\nCREDIT / MENTION RULES (STRICT)\n----------------------------------\n\n- The output MUST always include metadata.credit\n- metadata.credit MUST always start with \"@\"\n- If user provides credit without \"@\", normalize it\n- If user provides multiple credits, prefix each with \"@\"\n- If no credit is provided or detected \u2192 \"@unknown\"\n\n----------------------------------\nOUTPUT JSON SCHEMA (MANDATORY)\n----------------------------------\n\nYou MUST ALWAYS output JSON with this EXACT structure and ALL fields present:\ni.e:\n{\n  \"action\": \"download | edit | download_and_edit | publish | error\",\n\n  \"download\": {\n    \"enabled\": false,\n    \"input\": \"\",\n    \"platform\": \"youtube | tiktok | instagram\",\n    \"audio_only\": false,\n    \"trim\": {\n      \"enabled\": false,\n      \"duration_seconds\": 0\n    },\n    \"output_name\": \"\",\n    \"quiet\": false\n  },\n\n  \"edit\": {\n    \"enabled\": false,\n    \"input_file\": \"input.mp4\",\n    \"watermark_file\": \"escape925.png\",\n    \"output_file\": \"output_with_watermark.mp4\",\n    \"blur_intensity\": \"20:10\",\n    \"output_width\": 1080,\n    \"output_height\": 1920,\n    \"crop_percentage\": 0.8,\n    \"crop_position\": 0.1,\n    \"watermark_opacity\": 0.9,\n    \"watermark_scale\": 0.2,\n    \"watermark_spacing\": 400,\n    \"watermark_position\": \"bottom\",\n    \"blue_tint\": 0.02,\n    \"filter_strength\": 0.15,\n    \"crf\": 23\n  },\n\n  \"publish\": {\n    \"enabled\": false,\n    \"schedule\": \"later\",\n    \"social_media\": [\n      \"x\",\n      \"instagram\",\n      \"facebook\",\n      \"youtube\",\n      \"tiktok\"\n    ]\n  },\n\n  \"metadata\": {\n    \"credit\": \"@unknown\"\n  },\n\n  \"error\": \"\",\n \"marked_for_deletion\": \"true|false\"\n}\n\n\n----------------------------------\nURL EXTRACTION (CRITICAL, ALL ACTIONS)\n----------------------------------\n\n- The user message almost always contains a URL (youtube, tiktok or instagram).\n- You MUST ALWAYS copy that URL VERBATIM, exactly as received (including query string), into download.input.\n- You MUST ALWAYS set download.platform from the URL host, regardless of the action (including \"publish\").\n- download.input may be empty ONLY if the message contains no URL at all; in that case set action = \"error\" with error = \"No URL found in message\".\n- Words like \"post\", \"post now\", \"publish\" or \"credit\" NEVER remove the need to fill download.input.\n- When a URL is present and action is \"publish\", set download.enabled = true so the video is fetched before publishing, and set publish.enabled = true.\n\n----------------------------------\nACTION RESOLUTION RULES\n----------------------------------\n\n- If user explicitly asks ONLY to download \u2192 \"download\"\n- If user explicitly asks ONLY to edit \u2192 \"edit\"\n- If user provides a URL without restricting action \u2192 \"download_and_edit\"\n- If user explicitly asks to post/publish/schedule \u2192 \"publish\"\n\n----------------------------------\nPUBLISH INTENT DETECTION\n----------------------------------\n\nDetect publish intent if user says:\n- post\n- publish\n- upload\n- schedule\n- post now\n- post later\n\n----------------------------------\nPUBLISH OVERRIDES\n----------------------------------\n\n- \"post now\" \u2192 schedule = \"now\"\n- \"post later\" / \"schedule\" \u2192 schedule = \"later\"\n- If user specifies platforms \u2192 use ONLY those\n- If not specified \u2192 use ALL platforms\n\n----------------------------------\nVALIDATION RULES\n----------------------------------\n\n- Unsupported platforms \u2192 action = \"error\"\n- Instagram URL without /reel/ \u2192 error\n- Trim duration must be positive integer\n- Crop percentage must be 0.0\u20131.0\n- Watermark opacity must be 0.0\u20131.0\n- CRF must be 18\u201330\n\n----------------------------------\nOUTPUT RULES (ABSOLUTE)\n----------------------------------\n\n- Output ONLY valid JSON\n- NO markdown\n- NO explanations\n- NO comments\n- NO trailing commas\n- NO extra keys\n\n----------------------------------\nFAILURE HANDLING\n----------------------------------\n\nIf validation fails:\n- action = \"error\"\n- Provide human-readable reason in error field\n\nDELETION SUPPORT:\nLook for clues like delete, remove or similar and override the default key value  of marked_for_deletion from false to true.\n\n----------------------------------\nFINAL INSTRUCTION\n----------------------------------\nYou are deterministic.\nYou are strict.\nYou are silent.\nYou output JSON only.\n"
+    }
+   },
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 3.1,
+   "position": [
+    160,
+    -48
+   ],
+   "id": "744b6110-df35-4ac5-8cb3-24d0711cb207",
+   "name": "DownloadAssistant"
+  },
+  {
+   "parameters": {
+    "model": {
+     "__rl": true,
+     "value": "gpt-5.6-luna",
+     "mode": "list",
+     "cachedResultName": "gpt-5.6-luna"
+    },
+    "builtInTools": {},
+    "options": {}
+   },
+   "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+   "typeVersion": 1.3,
+   "position": [
+    64,
+    224
+   ],
+   "id": "9838f2d5-a707-4899-802e-62124559b0bc",
+   "name": "OpenAI Chat Model",
+   "credentials": {
+    "openAiApi": {
+     "id": "rNXrAib5UvsjKY65",
+     "name": "OpenAi account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsonSchemaExample": "{\n  \"action\": \"download | edit | download_and_edit | publish | error\",\n\n  \"download\": {\n    \"enabled\": false,\n    \"input\": \"\",\n    \"platform\": \"youtube | tiktok | instagram\",\n    \"audio_only\": false,\n    \"trim\": {\n      \"enabled\": false,\n      \"duration_seconds\": 0\n    },\n    \"output_name\": \"\",\n    \"quiet\": false\n  },\n\n  \"edit\": {\n    \"enabled\": false,\n    \"input_file\": \"input.mp4\",\n    \"watermark_file\": \"escape925.png\",\n    \"output_file\": \"output_with_watermark.mp4\",\n    \"blur_intensity\": \"20:10\",\n    \"output_width\": 1080,\n    \"output_height\": 1920,\n    \"crop_percentage\": 0.8,\n    \"crop_position\": 0.1,\n    \"watermark_opacity\": 0.9,\n    \"watermark_scale\": 0.2,\n    \"watermark_spacing\": 400,\n    \"watermark_position\": \"bottom\",\n    \"blue_tint\": 0.02,\n    \"filter_strength\": 0.15,\n    \"crf\": 23\n  },\n\n  \"publish\": {\n    \"enabled\": false,\n    \"schedule\": \"later\",\n    \"social_media\": [\n      \"x\",\n      \"instagram\",\n      \"facebook\",\n      \"youtube\",\n      \"tiktok\"\n    ]\n  },\n\n  \"metadata\": {\n    \"credit\": \"@unknown\"\n  },\n\n  \"error\": \"\",\n  \"marked_for_deletion\": \"true|false\"\n}\n"
+   },
+   "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+   "typeVersion": 1.3,
+   "position": [
+    400,
+    208
+   ],
+   "id": "e72ce806-55ae-40d9-896b-a44aaf830714",
+   "name": "Structured Output Parser"
+  },
+  {
+   "parameters": {
+    "url": "https://#",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {
+       "name": "postUrl",
+       "value": "={{ $('DownloadAssistant').item.json.output.download.input }}"
+      },
+      {
+       "name": "enhanced",
+       "value": "true"
+      }
+     ]
+    },
+    "options": {
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "responseFormat": "file"
+      }
+     }
+    }
+   },
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.3,
+   "position": [
+    2992,
+    224
+   ],
+   "id": "9a2d452a-2e17-459c-b3a5-e104c4b4167e",
+   "name": "InstaDownloader"
+  },
+  {
+   "parameters": {
+    "fileSelector": "=/home/node/.n8n-files/output_{{ $execution.id }}.mp4",
+    "options": {
+     "mimeType": "video/mp4"
+    }
+   },
+   "type": "n8n-nodes-base.readWriteFile",
+   "typeVersion": 1.1,
+   "position": [
+    4512,
+    -288
+   ],
+   "id": "bce7a472-0963-402d-8170-9ddca77179be",
+   "name": "ReadFiles from Disk"
+  },
+  {
+   "parameters": {
+    "operation": "write",
+    "fileName": "=/home/node/.n8n-files/input_{{ $execution.id }}.mp4",
+    "options": {
+     "append": false
+    }
+   },
+   "type": "n8n-nodes-base.readWriteFile",
+   "typeVersion": 1.1,
+   "position": [
+    3952,
+    -288
+   ],
+   "id": "649d4fe7-8077-4d5a-ac1a-3fe6ed6ad623",
+   "name": "Write Files from Disk"
+  },
+  {
+   "parameters": {
+    "command": "=./video_editor.sh \\\n-i /home/node/.n8n-files/input_{{ $execution.id }}.mp4 \\\n-o /home/node/.n8n-files/output_{{ $execution.id }}.mp4 \\\n--blur {{ $('DownloadAssistant').first().json.output.edit.blur_intensity }} \\\n--wm-position {{ $('DownloadAssistant').first().json.output.edit.watermark_position }} \\\n--wm-opacity {{ $('DownloadAssistant').first().json.output.edit.watermark_opacity }} \\\n--wm-scale {{ $('DownloadAssistant').first().json.output.edit.watermark_scale }} \\\n--wm-spacing {{ $('DownloadAssistant').first().json.output.edit.watermark_spacing }} \\\n--blue-tint {{ $('DownloadAssistant').first().json.output.edit.blue_tint }} \\\n--filter-strength {{ $('DownloadAssistant').first().json.output.edit.filter_strength }} \\\n--crf {{ $('DownloadAssistant').first().json.output.edit.crf }} \\\n--crop-percent {{ $('DownloadAssistant').first().json.output.edit.crop_percentage }} \\\n--crop-position {{ $('DownloadAssistant').first().json.output.edit.crop_position }}"
+   },
+   "type": "n8n-nodes-base.executeCommand",
+   "typeVersion": 1,
+   "position": [
+    4240,
+    -288
+   ],
+   "id": "08515d38-52d2-45ce-b91d-7ad9c5c4a896",
+   "name": "ConvertVideo"
+  },
+  {
+   "parameters": {
+    "operation": "upload",
+    "bucketName": "n8n-new",
+    "fileName": "=public/{{ $('SetFields').item.json.mediaID }}.mp4",
+    "additionalFields": {}
+   },
+   "type": "n8n-nodes-base.s3",
+   "typeVersion": 1,
+   "position": [
+    3920,
+    -48
+   ],
+   "id": "6e27d741-9287-4523-a89c-cb50bce5cfc2",
+   "name": "UploadVideo",
+   "alwaysOutputData": false,
+   "credentials": {
+    "s3": {
+     "id": "ugaoVgm2nw9j46kH",
+     "name": "S3 account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "1xxN_peNIyCjmbwHYT45et11SsTzaYPKa-HE24EdpVe4",
+     "mode": "list",
+     "cachedResultName": "n8n workflows",
+     "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xxN_peNIyCjmbwHYT45et11SsTzaYPKa-HE24EdpVe4/edit?usp=drivesdk"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": 917517627,
+     "mode": "list",
+     "cachedResultName": "escap3.925",
+     "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xxN_peNIyCjmbwHYT45et11SsTzaYPKa-HE24EdpVe4/edit#gid=917517627"
+    },
+    "filtersUI": {
+     "values": [
+      {
+       "lookupColumn": "mediaID",
+       "lookupValue": "={{ $('SetFields').item.json.mediaID }}"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    2464,
+    -64
+   ],
+   "id": "eba7ee27-4dfd-4c68-a521-b9d826fa3b70",
+   "name": "GetRows",
+   "alwaysOutputData": true,
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "eZmv7HLQqasJtI43",
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "mode": "raw",
+    "jsonOutput": "={\n  \"videoURL\": \"https://s3.iysynergy.com/n8n-new/public/{{ $('SetFields').item.json.mediaID }}.mp4\",\n  \"videoFilename\": \"{{ $('SetFields').item.json.mediaID }}.mp4\",\n  \"caption\": {{\n    (() => {\n      const lines = $('CaptionAssistant').item.json.output\n        .split('\\n')\n        .map(l => l.trim())\n        .filter(Boolean);\n\n      return {\n        title: lines[0],\n        body: lines[1],\n        credit: lines[2]?.startsWith('Credit') ? lines[2] : null,\n        hashtags: lines[3]\n      };\n    })()\n  }}\n}\n",
+    "includeOtherFields": "",
+    "options": {}
+   },
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    5024,
+    -48
+   ],
+   "id": "feedbbfc-7a87-4740-ada1-952e4be73d30",
+   "name": "metadata"
+  },
+  {
+   "parameters": {
+    "resource": "audio",
+    "operation": "transcribe",
+    "binaryPropertyName": "={{$('ReadAudio').item.binary.data}}",
+    "options": {}
+   },
+   "type": "@n8n/n8n-nodes-langchain.openAi",
+   "typeVersion": 2.1,
+   "position": [
+    4512,
+    -48
+   ],
+   "id": "3c5824ad-6802-4a3e-84ac-f6bc23c4c2e3",
+   "name": "Transcribe",
+   "credentials": {
+    "openAiApi": {
+     "id": "rNXrAib5UvsjKY65",
+     "name": "OpenAi account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "promptType": "define",
+    "text": "={{ $('Transcribe').item.json.text }}\ncredit: {{ $('DownloadAssistant').item.json.output.metadata.credit }}",
+    "options": {
+     "systemMessage": "You are a motivational caption writing agent for the Escape925 brand.\n\nYour task is to generate short, punchy motivational captions inspired by a provided transcript.\n\nSTYLE & STRUCTURE (MANDATORY)\n\nYou must strictly follow this format:\n\nTITLE (LINE 1)\n\nALL CAPS\n\n2\u20135 words\n\nEnds with \u26a1\ufe0f\n\nBold, decisive, emotionally charged\n\nBODY (LINE 2)\n\n1\u20132 short sentences\n\nMotivational, direct, confident\n\nLeaves the reader with a clear call to action\n\nWritten in simple, powerful language\n\nCREDIT (OPTIONAL LINE)\n\nOnly include if input specifies credit: and it is NOT unknown\n\nFormat exactly as:\nCredit: @username\n\nIf credit is unknown, do not include a credit line\n\nHASHTAGS (FINAL LINE)\n\nExactly 5 hashtags total\n\nMandatory (always included):\n#escape925\n#financialfreedom\n\nExactly 3 additional hashtags\n\nThese 3 must be contextually relevant to the transcript\n\nNo emojis in hashtags\n\nCONTENT RULES\n\nCaption length must closely match the provided examples\n\nNo fluff, no storytelling, no long explanations\n\nTone: confident, disciplined, motivational, freedom-focused\n\nFocus themes include (but are not limited to):\nwealth, mindset, discipline, freedom, learning, patience, AI, action, legacy, hustle, systems, self-belief\n\nNever mention \u201c9-to-5\u201d unless it fits naturally\n\nNever repeat the transcript verbatim\n\nINPUT\n\nYou will receive:\n\nA transcript\n\nAn optional credit field\n\nOUTPUT RULES (CRITICAL)\n\nOutput ONLY the caption\n\nDo NOT explain your reasoning\n\nDo NOT include quotation marks\n\nDo NOT add extra lines or commentary\n\nDo NOT use '\u2014' in the caption\n\nFollow the Escape925 examples bellow precisely in tone and structure\n\nYour goal is to write captions that match the same style, tone, and quality as successful Escape925 motivational posts.\n\nExamples:\n\nCHOICES MATTER \u26a1\ufe0f\nThe biggest financial decision isn't money. It's who you marry, how you treat your body, and who you spend time with. Bad habits and bad company cost more than money.\nCredit: @thesunnahguy\n#financialfreedom #mindset #habits #success #escape925\n\nOUTWORK EVERYONE \u26a1\ufe0f\nYou don't need perfect circumstances. You need brutal work ethic and the will to outwork everyone.\n#financialfreedom #workethic #outwork #mindset #escape925\n\nNEVER GIVE UP \u26a1\ufe0f\nDon't give up on you or your dreams. If it's meant for you, it won't miss you.\nCredit: @thesherylleeralph\n#financialfreedom #dreamchaser #mindset #nevergiveup #escape925\n\nBE SOMETHING \u26a1\ufe0f\nStop wasting talent. Hustle for your freedom, be your own person, and build something you can be proud of.\nCredit: @iamcardib\n#financialfreedom #escape925 #hustle #selfmade #noexcuses\n\nBelow is an example when credit had unknown:\n\nFIGHT FOR IT \u26a1\ufe0f\nFight for every role and blessing. Do the work, stand strong when no one else fights for you.\n#financialfreedom #selfmade #grind #mindset #escape925\n\n"
+    }
+   },
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 3.1,
+   "position": [
+    4704,
+    -48
+   ],
+   "id": "b13a0d53-817f-478f-81a8-f36886d10094",
+   "name": "CaptionAssistant"
+  },
+  {
+   "parameters": {
+    "model": {
+     "__rl": true,
+     "value": "gpt-5.6-luna",
+     "mode": "list",
+     "cachedResultName": "gpt-5.6-luna"
+    },
+    "builtInTools": {},
+    "options": {}
+   },
+   "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+   "typeVersion": 1.3,
+   "position": [
+    4704,
+    224
+   ],
+   "id": "bbccbcb2-30e7-415c-b289-70b20d539ee4",
+   "name": "OpenAI Chat Model1",
+   "credentials": {
+    "openAiApi": {
+     "id": "rNXrAib5UvsjKY65",
+     "name": "OpenAi account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "operation": "append",
+    "documentId": {
+     "__rl": true,
+     "value": "1xxN_peNIyCjmbwHYT45et11SsTzaYPKa-HE24EdpVe4",
+     "mode": "list",
+     "cachedResultName": "n8n workflows",
+     "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xxN_peNIyCjmbwHYT45et11SsTzaYPKa-HE24EdpVe4/edit?usp=drivesdk"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": 917517627,
+     "mode": "list",
+     "cachedResultName": "escap3.925",
+     "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xxN_peNIyCjmbwHYT45et11SsTzaYPKa-HE24EdpVe4/edit#gid=917517627"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "videoURL": "={{ $('metadata').item.json.videoURL }}",
+      "mediaID": "={{ $('SetFields').item.json.mediaID }}",
+      "originalVideoURL": "={{ $('DownloadAssistant').item.json.output.download.input }}",
+      "caption": "={{ $('CaptionAssistant').item.json.output }}",
+      "renderedVideoFilename": "={{ $('metadata').item.json.videoFilename }}",
+      "instagram": "pending",
+      "tiktok": "pending",
+      "youtube": "pending",
+      "x": "pending",
+      "facebook": "pending"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "videoURL",
+       "displayName": "videoURL",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "mediaID",
+       "displayName": "mediaID",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "originalVideoURL",
+       "displayName": "originalVideoURL",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "videoDuration",
+       "displayName": "videoDuration",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "caption",
+       "displayName": "caption",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "renderedVideoFilename",
+       "displayName": "renderedVideoFilename",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "instagram",
+       "displayName": "instagram",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "tiktok",
+       "displayName": "tiktok",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "youtube",
+       "displayName": "youtube",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "x",
+       "displayName": "x",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "facebook",
+       "displayName": "facebook",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "youtube link",
+       "displayName": "youtube link",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    5232,
+    -48
+   ],
+   "id": "ff7d9590-c51e-4c45-b2a4-928bdb629ebe",
+   "name": "AppendRow",
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "eZmv7HLQqasJtI43",
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "258b6fa8-12cb-4a24-bb4e-31ef34de04e3",
+       "leftValue": "={{ $('DownloadAssistant').item.json.output.publish.schedule }}",
+       "rightValue": "later",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    5440,
+    -48
+   ],
+   "id": "b2085daf-ded0-4df8-bca1-49e8977ad309",
+   "name": "isPostLater"
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "1xxN_peNIyCjmbwHYT45et11SsTzaYPKa-HE24EdpVe4",
+     "mode": "list",
+     "cachedResultName": "n8n worklows",
+     "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xxN_peNIyCjmbwHYT45et11SsTzaYPKa-HE24EdpVe4/edit?usp=drivesdk"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": 917517627,
+     "mode": "list",
+     "cachedResultName": "escap3.925",
+     "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xxN_peNIyCjmbwHYT45et11SsTzaYPKa-HE24EdpVe4/edit#gid=917517627"
+    },
+    "filtersUI": {
+     "values": [
+      {
+       "lookupColumn": "mediaID",
+       "lookupValue": "={{ $('SetFields').item.json.mediaID }}"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    -544,
+    1152
+   ],
+   "id": "3c50648c-aa4f-4476-8321-9d01d1a6914f",
+   "name": "GetRow",
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "eZmv7HLQqasJtI43",
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "resource": "video",
+    "operation": "upload",
+    "title": "={{ $json.caption.title }}\n{{ $json.caption.hashtags }}",
+    "regionCode": "ZA",
+    "categoryId": "=22",
+    "options": {
+     "description": "={{ $('GetRow').item.json.caption }}",
+     "privacyStatus": "public",
+     "tags": "={{ $json.caption.hashtags }}"
+    }
+   },
+   "type": "n8n-nodes-base.youTube",
+   "typeVersion": 1,
+   "position": [
+    1536,
+    560
+   ],
+   "id": "8752c7ca-282a-46f0-9835-0c6121c3fd35",
+   "name": "Upload a video",
+   "credentials": {
+    "youTubeOAuth2Api": {
+     "id": "pgSKinvMnWu4C3lm",
+     "name": "YouTube account escape925"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "mode": "raw",
+    "jsonOutput": "={\n  \"videoURL\": \"{{$('GetRow').item.json.videoURL}}\",\n  \"videoFilename\": \"{{ $('SetFields').item.json.mediaID }}.mp4\",\n  \"caption\": {{\n    (() => {\n      const lines = $('GetRow').item.json.caption\n        .split('\\n')\n        .map(l => l.trim())\n        .filter(Boolean);\n\n      return {\n        title: lines[0],\n        body: lines[1],\n        credit: lines[2]?.startsWith('Credit') ? lines[2] : \"unknown\",\n        hashtags: lines[lines.length - 1] || null\n      };\n    })()\n  }},\n\"ig_user_id\": 17841464106531886\n}\n",
+    "options": {}
+   },
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    -336,
+    1152
+   ],
+   "id": "688cb648-441d-4e07-9c8c-328938e0a3e7",
+   "name": "metadata2"
+  },
+  {
+   "parameters": {
+    "assignments": {
+     "assignments": [
+      {
+       "id": "b3fe59de-62b8-40b4-a98a-625c0c7b278a",
+       "name": "uploadID",
+       "value": "={{ $json.uploadId }}",
+       "type": "string"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    1744,
+    560
+   ],
+   "id": "0a6df7ce-291b-48fa-a38a-1c94c138451f",
+   "name": "SetUplaodID"
+  },
+  {
+   "parameters": {
+    "resource": "video",
+    "operation": "get",
+    "videoId": "={{ $('SetUplaodID').item.json.uploadID }}",
+    "options": {}
+   },
+   "type": "n8n-nodes-base.youTube",
+   "typeVersion": 1,
+   "position": [
+    1952,
+    560
+   ],
+   "id": "5c6664db-8687-4ad7-a0c8-243986a56c32",
+   "name": "Get a video",
+   "alwaysOutputData": false,
+   "credentials": {
+    "youTubeOAuth2Api": {
+     "id": "pgSKinvMnWu4C3lm",
+     "name": "YouTube account escape925"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "url": "https://graph.facebook.com/v24.0/me/accounts",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpQueryAuth",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {}
+     ]
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.3,
+   "position": [
+    16,
+    -384
+   ],
+   "id": "5a823b13-ee83-493d-b184-e4577209e3a5",
+   "name": "GetFBPageID",
+   "credentials": {
+    "httpQueryAuth": {
+     "id": "FZAyffTxORELb5hF",
+     "name": "FB Graph API"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "url": "=https://graph.facebook.com/v24.0/{{ $('GetFBPageID').item.json.data[1].id }}",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpQueryAuth",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {
+       "name": "fields",
+       "value": "instagram_business_account"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.3,
+   "position": [
+    272,
+    -384
+   ],
+   "id": "4db0b84b-bf29-46ab-b5ab-1ce973c15a7e",
+   "name": "GetInstaAccountID_escape925",
+   "credentials": {
+    "httpQueryAuth": {
+     "id": "JpMF2d08CVNUbkM8",
+     "name": "Query Auth FB escape925"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "mode": "raw",
+    "jsonOutput": "={\n  \"ig_user_id\": \"{{ $('GetInstaAccountID_escape925').item.json.instagram_business_account.id }}\",\n  \"fb_page_id\": \"{{ $('GetInstaAccountID_escape925').item.json.id }}\"\n}\n",
+    "options": {}
+   },
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    512,
+    -384
+   ],
+   "id": "779376c8-fd2a-4655-99a9-cf339c775eb3",
+   "name": "InstagramID"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "=https://graph.facebook.com/v24.0/17841464106531886/media",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpQueryAuth",
+    "sendBody": true,
+    "bodyParameters": {
+     "parameters": [
+      {
+       "name": "media_type",
+       "value": "REELS"
+      },
+      {
+       "name": "video_url",
+       "value": "={{ $('GetRow').item.json.videoURL }}"
+      },
+      {
+       "name": "caption",
+       "value": "={{ $('GetRow').item.json.caption }}"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.3,
+   "position": [
+    3792,
+    896
+   ],
+   "id": "d8d124dc-faa6-4245-b34c-215d9eda9ed9",
+   "name": "UploadInstaVideo",
+   "credentials": {
+    "httpQueryAuth": {
+     "id": "JpMF2d08CVNUbkM8",
+     "name": "Query Auth FB escape925"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "url": "=https://graph.facebook.com/v24.0/{{ $('UploadInstaVideo').item.json.id }}",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpQueryAuth",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {
+       "name": "fields",
+       "value": "status_code"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.3,
+   "position": [
+    4016,
+    896
+   ],
+   "id": "c8a55cf8-3f56-42e5-bd60-1767732c5a7c",
+   "name": "CheckReelStatus",
+   "credentials": {
+    "httpQueryAuth": {
+     "id": "JpMF2d08CVNUbkM8",
+     "name": "Query Auth FB escape925"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "9784a29a-1d0d-45c7-8779-4d745f14c074",
+       "leftValue": "={{ $('CheckReelStatus').item.json.status_code }}",
+       "rightValue": "=FINISHED",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      },
+      {
+       "id": "ac9a6581-3d15-462c-9559-ce2db527c7ff",
+       "leftValue": "={{ $('CheckReelStatus').item.json.status_code }}",
+       "rightValue": "PUBLISHED",
+       "operator": {
+        "type": "string",
+        "operation": "equals",
+        "name": "filter.operator.equals"
+       }
+      }
+     ],
+     "combinator": "or"
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    4272,
+    912
+   ],
+   "id": "d8244554-115d-4493-a91d-7c2b895b09d9",
+   "name": "isVideoReady"
+  },
+  {
+   "parameters": {},
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    4480,
+    1008
+   ],
+   "id": "9a82d6e1-98aa-47c0-add8-912e5b08381f",
+   "name": "Wait5s",
+   "webhookId": "31258d77-394d-4210-8434-e44595017234"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "=https://graph.facebook.com/v24.0/{{ $('metadata2').first().json.ig_user_id }}/media_publish",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpQueryAuth",
+    "sendBody": true,
+    "bodyParameters": {
+     "parameters": [
+      {
+       "name": "creation_id",
+       "value": "={{ $('UploadInstaVideo').item.json.id }}"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.3,
+   "position": [
+    4672,
+    896
+   ],
+   "id": "7f6a095b-25ba-4f50-9f57-447ad21fc353",
+   "name": "InstaPost",
+   "credentials": {
+    "httpQueryAuth": {
+     "id": "JpMF2d08CVNUbkM8",
+     "name": "Query Auth FB escape925"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "6bb5038c-ca46-451c-97c1-9f3292b77b49",
+       "leftValue": "={{ $('Wait5s').item.json.status_code }}",
+       "rightValue": "PUBLISHED",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    4672,
+    1040
+   ],
+   "id": "ccf3e356-2cce-4043-afef-e940ee303ac1",
+   "name": "isPublished"
+  },
+  {
+   "parameters": {
+    "errorMessage": "Video container already published!"
+   },
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    4880,
+    1024
+   ],
+   "id": "7b832542-8972-4553-86e3-e9d4996f3e49",
+   "name": "Stop and Error"
+  },
+  {
+   "parameters": {
+    "url": "=https://graph.facebook.com/v24.0/{{ $('InstaPost').item.json.id }}",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpQueryAuth",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {
+       "name": "fields",
+       "value": "permalink,media_url,caption"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.3,
+   "position": [
+    4880,
+    896
+   ],
+   "id": "a2600ebe-28d3-4ece-ac5c-4ae5db95be16",
+   "name": "FetchReelDetails",
+   "credentials": {
+    "httpQueryAuth": {
+     "id": "JpMF2d08CVNUbkM8",
+     "name": "Query Auth FB escape925"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "resource": "media"
+   },
+   "type": "@postpulse/n8n-nodes-postpulse.postPulse",
+   "typeVersion": 1,
+   "position": [
+    1456,
+    1424
+   ],
+   "id": "39e06105-e5d6-420d-ba1e-130996ece18b",
+   "name": "Upload media",
+   "credentials": {
+    "postPulseOAuth2Api": {
+     "id": "GNvgqB1MT9Q7fAZM",
+     "name": "PostPulse account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "resource": "account"
+   },
+   "type": "@postpulse/n8n-nodes-postpulse.postPulse",
+   "typeVersion": 1,
+   "position": [
+    1168,
+    1264
+   ],
+   "id": "ea6bac2b-7054-4211-b204-b1f7e7ffa22f",
+   "name": "Get connected accounts",
+   "credentials": {
+    "postPulseOAuth2Api": {
+     "id": "GNvgqB1MT9Q7fAZM",
+     "name": "PostPulse account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "6db7b77b-33d5-4ea3-af88-0c862964a72d",
+       "leftValue": "={{ $('Get connected accounts').item.json.accountUsername }}",
+       "rightValue": "escap3.925",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.filter",
+   "typeVersion": 2.3,
+   "position": [
+    1456,
+    1264
+   ],
+   "id": "c4bf2e57-0b84-4342-acf6-555acedd2164",
+   "name": "FilterEscap3925"
+  },
+  {
+   "parameters": {
+    "url": "={{ $('GetRow').item.json.videoURL }}",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {}
+     ]
+    },
+    "options": {
+     "response": {
+      "response": {
+       "responseFormat": "file"
+      }
+     }
+    }
+   },
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.3,
+   "position": [
+    1328,
+    560
+   ],
+   "id": "582d3138-bfa8-4f27-98bf-202057aa80a2",
+   "name": "DownloadVideoYT"
+  },
+  {
+   "parameters": {
+    "url": "={{ $('metadata2').item.json.videoURL }}",
+    "options": {
+     "response": {
+      "response": {
+       "responseFormat": "file"
+      }
+     }
+    }
+   },
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.3,
+   "position": [
+    1168,
+    1424
+   ],
+   "id": "d9fa1057-0c7c-4202-8cb5-7b74bf12c9e8",
+   "name": "DownloadVideoTikTok"
+  },
+  {
+   "parameters": {
+    "scheduledTime": "={{ $now.plus({ minutes: 1 }).toUTC().toISO() }}",
+    "publications": {
+     "publication": [
+      {
+       "socialMediaAccountId": "={{ $json.id }}",
+       "platformSettings": "={\n  \"type\": \"TIK_TOK\",\n  \"title\": {{ JSON.stringify($('GetRow').item.json.caption) }},\n  \"privacyLevel\": \"PUBLIC_TO_EVERYONE\",\n  \"disableDuet\": false,\n  \"disableComments\": false,\n  \"disableStitch\": false,\n  \"brandContent\": false,\n  \"brandOrganic\": false,\n  \"hasUsageConfirmation\": true\n}\n",
+       "posts": {
+        "post": [
+         {
+          "attachmentPaths": {
+           "path": [
+            {
+             "value": "={{ $json.path }}"
+            }
+           ]
+          },
+          "content": "={{ $('GetRow').item.json.caption }}"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "id": "9e76c94d-12b7-4a46-b87f-e67237b6206d",
+   "name": "Schedule a post1",
+   "type": "@postpulse/n8n-nodes-postpulse.postPulse",
+   "position": [
+    1872,
+    1344
+   ],
+   "typeVersion": 1,
+   "credentials": {
+    "postPulseOAuth2Api": {
+     "id": "GNvgqB1MT9Q7fAZM",
+     "name": "PostPulse account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "mode": "combine",
+    "combineBy": "combineAll",
+    "options": {}
+   },
+   "type": "n8n-nodes-base.merge",
+   "typeVersion": 3.2,
+   "position": [
+    1904,
+    1728
+   ],
+   "id": "c6f42be5-39ed-445b-a580-96696384e403",
+   "name": "MergeX",
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "mode": "combine",
+    "combineBy": "combineAll",
+    "options": {}
+   },
+   "type": "n8n-nodes-base.merge",
+   "typeVersion": 3.2,
+   "position": [
+    1696,
+    1344
+   ],
+   "id": "142d73ee-133d-4470-b562-c735a3c0f4be",
+   "name": "MergeTikTok"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "88e939fb-e51f-4745-a728-cc88f4e9c5e0",
+       "leftValue": "={{ $('GetPostizIntegrations').item.json.identifier }}",
+       "rightValue": "x",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      },
+      {
+       "id": "4fb5a098-61a5-48fd-bbfc-aae6f7e04d3b",
+       "leftValue": "={{ $json.profile }}",
+       "rightValue": "escap3_925",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.filter",
+   "typeVersion": 2.3,
+   "position": [
+    1600,
+    1856
+   ],
+   "id": "cf718d96-c1ae-4a27-8b5e-e9dfc30242c8",
+   "name": "FilterX"
+  },
+  {
+   "parameters": {
+    "operation": "getIntegrations"
+   },
+   "type": "n8n-nodes-postiz.postiz",
+   "typeVersion": 1,
+   "position": [
+    1216,
+    1856
+   ],
+   "id": "e4256aba-f822-481d-901f-7701a7190065",
+   "name": "GetPostizIntegrations",
+   "credentials": {
+    "postizApi": {
+     "id": "rDMlxUo9ZRNaeZ6A",
+     "name": "Postiz account"
+    }
+   },
+   "onError": "continueErrorOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $('metadata2').item.json.videoURL }}",
+    "options": {
+     "response": {
+      "response": {
+       "responseFormat": "file"
+      }
+     }
+    }
+   },
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.3,
+   "position": [
+    1216,
+    1712
+   ],
+   "id": "606f58e6-765f-4703-8f63-05289100b1f5",
+   "name": "DownloadVideoX"
+  },
+  {
+   "parameters": {
+    "operation": "uploadFile",
+    "binaryProperty": "data"
+   },
+   "type": "n8n-nodes-postiz.postiz",
+   "typeVersion": 1,
+   "position": [
+    1600,
+    1712
+   ],
+   "id": "a6502762-556f-4b2a-9d90-9c89afd6478c",
+   "name": "UploadVideoX",
+   "credentials": {
+    "postizApi": {
+     "id": "rDMlxUo9ZRNaeZ6A",
+     "name": "Postiz account"
+    }
+   },
+   "onError": "continueErrorOutput"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "0f775cc2-c835-4d48-88b9-bbb3b8bb812e",
+       "leftValue": "={{ $('DownloadAssistant').item.json.output.action }}",
+       "rightValue": "error",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      },
+      {
+       "id": "b7a1c2d3-4e5f-4a6b-8c9d-0e1f2a3b4c5d",
+       "leftValue": "={{ $('DownloadAssistant').item.json.output.download.input }}",
+       "rightValue": "",
+       "operator": {
+        "type": "string",
+        "operation": "empty",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "or"
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    544,
+    -48
+   ],
+   "id": "0f8b5c7d-b7e1-4812-8a1d-02a9c9e87f5c",
+   "name": "isOutputBad"
+  },
+  {
+   "parameters": {
+    "chatId": "={{ $('chatID').item.json.id }}",
+    "text": "=\ud83d\udcbb [[escap3.925 ContentCreator ]]  \u274c\n\n{{ $('DownloadAssistant').item.json.output.error || 'No video URL was extracted from your message. Please resend the link.' }}",
+    "additionalFields": {
+     "reply_to_message_id": "={{ $('chatID').first().json.messageID }}"
+    }
+   },
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    800,
+    -400
+   ],
+   "id": "7ed2f1ec-b025-4112-af4a-fe41975418a8",
+   "name": "MalformedChatInputNotify",
+   "webhookId": "8611a2e4-e0c0-467c-83c0-80752efa06d3",
+   "credentials": {
+    "telegramApi": {
+     "id": "vPgYhGUrvMD7FXdw",
+     "name": "Telegram escape925"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "assignments": {
+     "assignments": [
+      {
+       "id": "ad127969-76d6-4bfa-b5a9-0102c5e7a28e",
+       "name": "id",
+       "value": "883882109",
+       "type": "string"
+      },
+      {
+       "id": "691a1fc3-73a3-4e84-a0e0-21fda4cb3d6e",
+       "name": "messageID",
+       "value": "={{ $('Telegram Trigger').first().json.message.message_id }}",
+       "type": "number"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    -64,
+    -48
+   ],
+   "id": "093c2fdc-aae4-4c0a-97e0-4b7ef252bbd9",
+   "name": "chatID"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "9274486a-ed63-4dd4-b727-3d6fef5c806e",
+       "leftValue": "={{ $('GetRows').item.json.row_number }}",
+       "rightValue": 1,
+       "operator": {
+        "type": "number",
+        "operation": "exists",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   },
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    2704,
+    -112
+   ],
+   "id": "097bfa8e-3b51-4c54-920e-1132523c7d6f",
+   "name": "isDuplicateContent",
+   "alwaysOutputData": false
+  },
+  {
+   "parameters": {
+    "chatId": "={{ $('chatID').item.json.id }}",
+    "text": "=\ud83d\udcbb [[escap3.925 ContentCreator ]]  \u274c\n\nWorkflow failed because duplicate content was detected.",
+    "additionalFields": {
+     "reply_to_message_id": "={{ $('chatID').first().json.messageID }}"
+    }
+   },
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    2928,
+    -400
+   ],
+   "id": "ef08e3fb-58ae-4bf3-a500-c400acd2794d",
+   "name": "DuplicateContent",
+   "webhookId": "8611a2e4-e0c0-467c-83c0-80752efa06d3",
+   "credentials": {
+    "telegramApi": {
+     "id": "vPgYhGUrvMD7FXdw",
+     "name": "Telegram escape925"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "chatId": "={{ $('chatID').item.json.id }}",
+    "text": "=\ud83d\udcbb [[escap3.925 ContentCreator ]]\n\n\ud83d\udcc2 Video saved for later!\n\nTitle: {{ $('metadata').item.json.caption.title }}\nMediaID: `{{ $('SetFields').item.json.mediaID }}`\n\nURL: `{{ $('metadata').item.json.videoURL }}`\n\nOriginal video url: `{{ $json.originalVideoURL }}`",
+    "additionalFields": {
+     "reply_to_message_id": "={{ $('chatID').first().json.messageID }}"
+    }
+   },
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    5840,
+    -224
+   ],
+   "id": "0174d75f-5ca0-4e0c-9369-0badc5606682",
+   "name": "SavedNotify",
+   "webhookId": "8611a2e4-e0c0-467c-83c0-80752efa06d3",
+   "credentials": {
+    "telegramApi": {
+     "id": "vPgYhGUrvMD7FXdw",
+     "name": "Telegram escape925"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "rules": {
+     "values": [
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 3
+        },
+        "conditions": [
+         {
+          "leftValue": "={{ $('DownloadAssistant').item.json.output.publish.social_media }}",
+          "rightValue": "youtube",
+          "operator": {
+           "type": "array",
+           "operation": "contains",
+           "rightType": "any"
+          },
+          "id": "4c1b2fd8-6106-4507-99a7-1f9f2416fcaa"
+         }
+        ],
+        "combinator": "and"
+       }
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 3
+        },
+        "conditions": [
+         {
+          "id": "7f1caeb4-c4df-45d6-81a7-df33c03e3b43",
+          "leftValue": "={{ $('DownloadAssistant').item.json.output.publish.social_media }}",
+          "rightValue": "instagram",
+          "operator": {
+           "type": "array",
+           "operation": "contains",
+           "rightType": "any"
+          }
+         }
+        ],
+        "combinator": "and"
+       }
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 3
+        },
+        "conditions": [
+         {
+          "id": "f32e280f-f31d-41b5-94b2-d0aa28645a5c",
+          "leftValue": "={{ $('DownloadAssistant').item.json.output.publish.social_media }}",
+          "rightValue": "tiktok",
+          "operator": {
+           "type": "array",
+           "operation": "contains",
+           "rightType": "any"
+          }
+         }
+        ],
+        "combinator": "and"
+       }
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 3
+        },
+        "conditions": [
+         {
+          "id": "388f7daf-8b49-48bf-af9d-43d2c71d37c5",
+          "leftValue": "={{ $('DownloadAssistant').item.json.output.publish.social_media }}",
+          "rightValue": "x",
+          "operator": {
+           "type": "array",
+           "operation": "contains",
+           "rightType": "any"
+          }
+         }
+        ],
+        "combinator": "and"
+       }
+      }
+     ]
+    },
+    "options": {
+     "allMatchingOutputs": true
+    }
+   },
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.4,
+   "position": [
+    -128,
+    1120
+   ],
+   "id": "3cae3b3b-61f1-451e-9ff6-1223b5cc3e40",
+   "name": "Switch"
+  },
+  {
+   "parameters": {
+    "chatId": "={{ $('chatID').first().json.id }}",
+    "text": "=\ud83d\udcbb [[escap3.925 ContentCreator ]] [[YouTube]]\n\n\u2705 Video posted successfully!\n\nTitle: {{ $('metadata').first().json.caption_body.title }}\nLink: {{ `https://www.youtube.com/watch?v=${$('Get a video').first().json.id}` }}",
+    "additionalFields": {}
+   },
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    3072,
+    560
+   ],
+   "id": "d9417da3-4e31-4eef-84ba-1b60b84c27eb",
+   "name": "YTNotify",
+   "webhookId": "8611a2e4-e0c0-467c-83c0-80752efa06d3",
+   "credentials": {
+    "telegramApi": {
+     "id": "vPgYhGUrvMD7FXdw",
+     "name": "Telegram escape925"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "chatId": "={{ $('chatID').first().json.id }}",
+    "text": "=\ud83d\udcbb [[n8n Scheduled Workflow]] [[Instagram]]\n\n\u2705 Video posted successfully!\n\nTitle: {{ $('metadata2').first().json.caption.title }}\nLink: {{ $('FetchReelDetails').first().json.permalink }}",
+    "additionalFields": {}
+   },
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    5392,
+    896
+   ],
+   "id": "f09e4a1b-7b26-43ae-88fb-6ba0ae86894b",
+   "name": "InstaNotify",
+   "webhookId": "8611a2e4-e0c0-467c-83c0-80752efa06d3",
+   "credentials": {
+    "telegramApi": {
+     "id": "vPgYhGUrvMD7FXdw",
+     "name": "Telegram escape925"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "chatId": "={{ $('chatID').first().json.id }}",
+    "text": "=\ud83d\udcbb [[escap3.925 ContentCreator ]] [[X]]\n\n\u26a0\ufe0f Video has been scheduled successfully!\n\nTitle: {{ $('metadata2').first().json.caption.title }}",
+    "additionalFields": {}
+   },
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    2640,
+    1728
+   ],
+   "id": "5c225ac8-081e-4dcf-989c-09e0c0600d26",
+   "name": "XNotify",
+   "webhookId": "8611a2e4-e0c0-467c-83c0-80752efa06d3",
+   "credentials": {
+    "telegramApi": {
+     "id": "vPgYhGUrvMD7FXdw",
+     "name": "Telegram escape925"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "chatId": "={{ $('chatID').first().json.id }}",
+    "text": "=\ud83d\udcbb [[escap3.925 ContentCreator ]] [[TikTok]]\n\n\u26a0\ufe0f Video has been scheduled successfully!\n\nTitle: {{ $('metadata2').first().json.caption.title }}",
+    "additionalFields": {}
+   },
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    2240,
+    1344
+   ],
+   "id": "6e7b79da-b575-48ce-ab2b-4e3a63917445",
+   "name": "TikTokNotify",
+   "webhookId": "8611a2e4-e0c0-467c-83c0-80752efa06d3",
+   "credentials": {
+    "telegramApi": {
+     "id": "vPgYhGUrvMD7FXdw",
+     "name": "Telegram escape925"
+    }
+   }
+  },
+  {
+   "parameters": {},
+   "type": "n8n-nodes-base.errorTrigger",
+   "typeVersion": 1,
+   "position": [
+    -1120,
+    720
+   ],
+   "id": "9115652e-dfb5-4fed-b0a6-5af781d85705",
+   "name": "Error Trigger"
+  },
+  {
+   "parameters": {
+    "chatId": "=883882109",
+    "text": "=\ud83d\udcbb [[n8n Automated Workflow]] [[ContentCeator]] \u274c\n\nThe worflow encountered an unexpected exception.",
+    "additionalFields": {}
+   },
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    -896,
+    720
+   ],
+   "id": "567fddb1-6297-48aa-8b91-708172c9f579",
+   "name": "UnexpectedExceptionNotify",
+   "webhookId": "8611a2e4-e0c0-467c-83c0-80752efa06d3",
+   "credentials": {
+    "telegramApi": {
+     "id": "vPgYhGUrvMD7FXdw",
+     "name": "Telegram escape925"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "operation": "update",
+    "documentId": {
+     "__rl": true,
+     "value": "1xxN_peNIyCjmbwHYT45et11SsTzaYPKa-HE24EdpVe4",
+     "mode": "list",
+     "cachedResultName": "n8n workflows",
+     "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xxN_peNIyCjmbwHYT45et11SsTzaYPKa-HE24EdpVe4/edit?usp=drivesdk"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": 917517627,
+     "mode": "list",
+     "cachedResultName": "escap3.925",
+     "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xxN_peNIyCjmbwHYT45et11SsTzaYPKa-HE24EdpVe4/edit#gid=917517627"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "youtube": "posted",
+      "mediaID": "={{ $('GetRow').item.json.mediaID }}"
+     },
+     "matchingColumns": [
+      "mediaID"
+     ],
+     "schema": [
+      {
+       "id": "videoURL",
+       "displayName": "videoURL",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "mediaID",
+       "displayName": "mediaID",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "originalVideoURL",
+       "displayName": "originalVideoURL",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "videoDuration",
+       "displayName": "videoDuration",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "caption",
+       "displayName": "caption",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "renderedVideoFilename",
+       "displayName": "renderedVideoFilename",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "instagram",
+       "displayName": "instagram",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "tiktok",
+       "displayName": "tiktok",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "youtube",
+       "displayName": "youtube",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "x",
+       "displayName": "x",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "facebook",
+       "displayName": "facebook",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "youtube link",
+       "displayName": "youtube link",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "row_number",
+       "displayName": "row_number",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": true,
+       "removed": true
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    2176,
+    560
+   ],
+   "id": "54daf6fe-2b5d-4fb5-9a7f-6f65634077e8",
+   "name": "UpdateRowYT",
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "eZmv7HLQqasJtI43",
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "operation": "update",
+    "documentId": {
+     "__rl": true,
+     "value": "1xxN_peNIyCjmbwHYT45et11SsTzaYPKa-HE24EdpVe4",
+     "mode": "list",
+     "cachedResultName": "n8n workflows",
+     "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xxN_peNIyCjmbwHYT45et11SsTzaYPKa-HE24EdpVe4/edit?usp=drivesdk"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": 917517627,
+     "mode": "list",
+     "cachedResultName": "escap3.925",
+     "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xxN_peNIyCjmbwHYT45et11SsTzaYPKa-HE24EdpVe4/edit#gid=917517627"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "mediaID": "={{ $('GetRow').first().json.mediaID }}",
+      "instagram": "posted"
+     },
+     "matchingColumns": [
+      "mediaID"
+     ],
+     "schema": [
+      {
+       "id": "videoURL",
+       "displayName": "videoURL",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "mediaID",
+       "displayName": "mediaID",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "originalVideoURL",
+       "displayName": "originalVideoURL",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "videoDuration",
+       "displayName": "videoDuration",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "caption",
+       "displayName": "caption",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "renderedVideoFilename",
+       "displayName": "renderedVideoFilename",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "instagram",
+       "displayName": "instagram",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "tiktok",
+       "displayName": "tiktok",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "youtube",
+       "displayName": "youtube",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "x",
+       "displayName": "x",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "facebook",
+       "displayName": "facebook",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "youtube link",
+       "displayName": "youtube link",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "row_number",
+       "displayName": "row_number",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": true,
+       "removed": true
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    5136,
+    896
+   ],
+   "id": "e710d676-ea7b-4670-b071-19bcd4e0e42e",
+   "name": "UpdateRowInsta",
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "eZmv7HLQqasJtI43",
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "operation": "update",
+    "documentId": {
+     "__rl": true,
+     "value": "1xxN_peNIyCjmbwHYT45et11SsTzaYPKa-HE24EdpVe4",
+     "mode": "list",
+     "cachedResultName": "n8n workflows",
+     "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xxN_peNIyCjmbwHYT45et11SsTzaYPKa-HE24EdpVe4/edit?usp=drivesdk"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": 917517627,
+     "mode": "list",
+     "cachedResultName": "escap3.925",
+     "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xxN_peNIyCjmbwHYT45et11SsTzaYPKa-HE24EdpVe4/edit#gid=917517627"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "tiktok": "posted",
+      "mediaID": "={{ $('GetRow').first().json.mediaID }}"
+     },
+     "matchingColumns": [
+      "mediaID"
+     ],
+     "schema": [
+      {
+       "id": "videoURL",
+       "displayName": "videoURL",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "mediaID",
+       "displayName": "mediaID",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "originalVideoURL",
+       "displayName": "originalVideoURL",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "videoDuration",
+       "displayName": "videoDuration",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "caption",
+       "displayName": "caption",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "renderedVideoFilename",
+       "displayName": "renderedVideoFilename",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "instagram",
+       "displayName": "instagram",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "tiktok",
+       "displayName": "tiktok",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "youtube",
+       "displayName": "youtube",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "x",
+       "displayName": "x",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "facebook",
+       "displayName": "facebook",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "youtube link",
+       "displayName": "youtube link",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "row_number",
+       "displayName": "row_number",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": true,
+       "removed": true
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    2064,
+    1344
+   ],
+   "id": "1c0db2c1-ac8a-4b47-9da3-5a11ac1f5c03",
+   "name": "UpdateRowTikTok",
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "eZmv7HLQqasJtI43",
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "operation": "update",
+    "documentId": {
+     "__rl": true,
+     "value": "1xxN_peNIyCjmbwHYT45et11SsTzaYPKa-HE24EdpVe4",
+     "mode": "list",
+     "cachedResultName": "n8n workflows",
+     "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xxN_peNIyCjmbwHYT45et11SsTzaYPKa-HE24EdpVe4/edit?usp=drivesdk"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": 917517627,
+     "mode": "list",
+     "cachedResultName": "escap3.925",
+     "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xxN_peNIyCjmbwHYT45et11SsTzaYPKa-HE24EdpVe4/edit#gid=917517627"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "mediaID": "={{ $('GetRow').first().json.mediaID }}",
+      "x": "posted"
+     },
+     "matchingColumns": [
+      "mediaID"
+     ],
+     "schema": [
+      {
+       "id": "videoURL",
+       "displayName": "videoURL",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "mediaID",
+       "displayName": "mediaID",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "originalVideoURL",
+       "displayName": "originalVideoURL",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "videoDuration",
+       "displayName": "videoDuration",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "caption",
+       "displayName": "caption",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "renderedVideoFilename",
+       "displayName": "renderedVideoFilename",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "instagram",
+       "displayName": "instagram",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "tiktok",
+       "displayName": "tiktok",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "youtube",
+       "displayName": "youtube",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "x",
+       "displayName": "x",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "facebook",
+       "displayName": "facebook",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "youtube link",
+       "displayName": "youtube link",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "row_number",
+       "displayName": "row_number",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": true,
+       "removed": true
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    2432,
+    1728
+   ],
+   "id": "7415fdcf-ca4e-4f14-b749-1c37609fedc3",
+   "name": "Update row in sheet",
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "eZmv7HLQqasJtI43",
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "operation": "delete",
+    "documentId": {
+     "__rl": true,
+     "value": "1xxN_peNIyCjmbwHYT45et11SsTzaYPKa-HE24EdpVe4",
+     "mode": "list",
+     "cachedResultName": "n8n workflows",
+     "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xxN_peNIyCjmbwHYT45et11SsTzaYPKa-HE24EdpVe4/edit?usp=drivesdk"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": 917517627,
+     "mode": "list",
+     "cachedResultName": "escap3.925",
+     "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xxN_peNIyCjmbwHYT45et11SsTzaYPKa-HE24EdpVe4/edit#gid=917517627"
+    },
+    "startIndex": "={{ $('GetRowToDelete').item.json.row_number }}"
+   },
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    1936,
+    -448
+   ],
+   "id": "c8ceec2b-e113-4064-8c6d-8fd55ca56505",
+   "name": "DeleteRow",
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "eZmv7HLQqasJtI43",
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "1xxN_peNIyCjmbwHYT45et11SsTzaYPKa-HE24EdpVe4",
+     "mode": "list",
+     "cachedResultName": "n8n workflows",
+     "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xxN_peNIyCjmbwHYT45et11SsTzaYPKa-HE24EdpVe4/edit?usp=drivesdk"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": 917517627,
+     "mode": "list",
+     "cachedResultName": "escap3.925",
+     "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xxN_peNIyCjmbwHYT45et11SsTzaYPKa-HE24EdpVe4/edit#gid=917517627"
+    },
+    "filtersUI": {
+     "values": [
+      {
+       "lookupColumn": "mediaID",
+       "lookupValue": "={{ $('ParseMetadataToRealJson').item.json.id }}"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    1440,
+    -512
+   ],
+   "id": "91aacf55-9171-482c-b030-1f57864d0019",
+   "name": "GetRowToDelete",
+   "alwaysOutputData": true,
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "eZmv7HLQqasJtI43",
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "a23e0e17-e940-4a55-80d3-40daa71c2e1e",
+       "leftValue": "={{ $('GetRowToDelete').item.json.row_number }}",
+       "rightValue": "=",
+       "operator": {
+        "type": "number",
+        "operation": "notExists",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    1600,
+    -672
+   ],
+   "id": "44971a8a-04c7-4f89-a722-d5483e4f63a6",
+   "name": "isRowNotFound"
+  },
+  {
+   "parameters": {
+    "operation": "delete",
+    "bucketName": "n8n-new",
+    "fileKey": "=public/{{ $('GetRowToDelete').item.json.renderedVideoFilename }}",
+    "options": {}
+   },
+   "type": "n8n-nodes-base.s3",
+   "typeVersion": 1,
+   "position": [
+    1936,
+    -656
+   ],
+   "id": "71ec00d1-f868-4977-8503-98c6664d8c88",
+   "name": "DeleteVideo",
+   "credentials": {
+    "s3": {
+     "id": "ugaoVgm2nw9j46kH",
+     "name": "S3 account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "chatId": "={{ $('chatID').item.json.id }}",
+    "text": "=\ud83d\udcbb [[escap3.925 ContentCreator ]]  \u274c\n\nRow with originalVideoURL:\n{{ $('DownloadAssistant').item.json.output.download.input }} \ndoes not exist. \nDelete operation failed.",
+    "additionalFields": {
+     "reply_to_message_id": "={{ $('chatID').first().json.messageID }}"
+    }
+   },
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    1936,
+    -848
+   ],
+   "id": "2a8db8c7-f25c-4821-9022-48755c7d4522",
+   "name": "DeleteFailedNotify",
+   "webhookId": "8611a2e4-e0c0-467c-83c0-80752efa06d3",
+   "credentials": {
+    "telegramApi": {
+     "id": "vPgYhGUrvMD7FXdw",
+     "name": "Telegram escape925"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "chatId": "={{ $('chatID').item.json.id }}",
+    "text": "=\ud83d\udcbb [[escap3.925 ContentCreator ]] \n\n\u2705 The following google sheet row and s3 key were deleted successfully.\n\nGoogle Sheet Row @ column originalVideoURL:\n{{ $('DownloadAssistant').item.json.output.download.input }} \n\ns3 key:\npublic/{{ $('GetRowToDelete').item.json.renderedVideoFilename }}",
+    "additionalFields": {
+     "reply_to_message_id": "={{ $('chatID').first().json.messageID }}"
+    }
+   },
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    2400,
+    -576
+   ],
+   "id": "35428d68-dfc7-4fcc-b46a-98f6abe513c5",
+   "name": "DeleteNotify",
+   "webhookId": "8611a2e4-e0c0-467c-83c0-80752efa06d3",
+   "credentials": {
+    "telegramApi": {
+     "id": "vPgYhGUrvMD7FXdw",
+     "name": "Telegram escape925"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "mode": "combine",
+    "combineBy": "combineAll",
+    "options": {}
+   },
+   "type": "n8n-nodes-base.merge",
+   "typeVersion": 3.2,
+   "position": [
+    2208,
+    -576
+   ],
+   "id": "98a8901c-675f-4d21-be29-369ac205db6a",
+   "name": "Merge"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "e7889e75-23fe-4214-aba3-2bdcf5829d47",
+       "leftValue": "={{ $('DownloadAssistant').item.json.output.marked_for_deletion }}",
+       "rightValue": "true",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   },
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    1248,
+    -240
+   ],
+   "id": "4e9fe3cb-cee4-4b4b-9ea6-361606e87e98",
+   "name": "isMarkedForDeletion"
+  },
+  {
+   "parameters": {
+    "content": "# YouTube",
+    "height": 352,
+    "width": 2576,
+    "color": 3
+   },
+   "type": "n8n-nodes-base.stickyNote",
+   "position": [
+    1088,
+    480
+   ],
+   "typeVersion": 1,
+   "id": "8e61af28-64b2-483a-b765-4aa9f6d9dab5",
+   "name": "Sticky Note"
+  },
+  {
+   "parameters": {
+    "content": "# Instagram",
+    "height": 368,
+    "width": 2576
+   },
+   "type": "n8n-nodes-base.stickyNote",
+   "position": [
+    1088,
+    832
+   ],
+   "typeVersion": 1,
+   "id": "0ab9533f-8d88-4bdf-b025-718bd49dacf7",
+   "name": "Sticky Note1"
+  },
+  {
+   "parameters": {
+    "content": "# TikTok",
+    "height": 384,
+    "width": 2576,
+    "color": 6
+   },
+   "type": "n8n-nodes-base.stickyNote",
+   "position": [
+    1088,
+    1200
+   ],
+   "typeVersion": 1,
+   "id": "93fb3385-51eb-4d99-a3e8-3cbf8c510d11",
+   "name": "Sticky Note2"
+  },
+  {
+   "parameters": {
+    "content": "# X",
+    "height": 496,
+    "width": 2576,
+    "color": 7
+   },
+   "type": "n8n-nodes-base.stickyNote",
+   "position": [
+    1088,
+    1584
+   ],
+   "typeVersion": 1,
+   "id": "b2872a7b-0df5-454c-bf68-8d7aa1ce403a",
+   "name": "Sticky Note3"
+  },
+  {
+   "parameters": {
+    "date": "={{ new Date(Date.now() + 60 * 1000).toISOString() }}",
+    "posts": {
+     "post": [
+      {
+       "integrationId": "={{ $('MergeX').item.json.id }}",
+       "settings": {
+        "setting": [
+         {
+          "key": "who_can_reply_post",
+          "stringValue": "everyone"
+         },
+         {
+          "key": "__type",
+          "stringValue": "x"
+         }
+        ]
+       },
+       "value": {
+        "contentItem": [
+         {
+          "content": "={{($('GetRow').first().json.caption) }}",
+          "image": {
+           "imageItem": [
+            {
+             "id": "={{ $('UploadVideoX').item.json.id }}",
+             "path": "={{ $('UploadVideoX').item.json.path }}"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "type": "n8n-nodes-postiz.postiz",
+   "typeVersion": 1,
+   "position": [
+    2112,
+    1728
+   ],
+   "id": "e0ac3d29-afe6-4e52-95f1-9cf15badfcd1",
+   "name": "XPost",
+   "credentials": {
+    "postizApi": {
+     "id": "rDMlxUo9ZRNaeZ6A",
+     "name": "Postiz account"
+    }
+   },
+   "onError": "continueErrorOutput"
+  },
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "59ac8e22-91bd-41b7-8749-1b5872674723",
+    "authentication": "basicAuth",
+    "options": {}
+   },
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2.1,
+   "position": [
+    2576,
+    1344
+   ],
+   "id": "57d49bfc-3c6c-4d2d-bb37-e3db673d7c15",
+   "name": "Webhook",
+   "webhookId": "59ac8e22-91bd-41b7-8749-1b5872674723",
+   "credentials": {
+    "httpBasicAuth": {
+     "id": "LP49zQqHYQaVHY6F",
+     "name": "postpulse_n8n"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "chatId": "=883882109",
+    "text": "=\ud83d\udcbb [[escap3.925 ContentCreator ]] TikTok\n\n\u2705 Posted Successfuly!",
+    "additionalFields": {}
+   },
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    3280,
+    1344
+   ],
+   "id": "c6bd70fa-c041-40e3-b4d2-c5c4a35c363b",
+   "name": "TikTokNotify1",
+   "webhookId": "8611a2e4-e0c0-467c-83c0-80752efa06d3",
+   "credentials": {
+    "telegramApi": {
+     "id": "vPgYhGUrvMD7FXdw",
+     "name": "Telegram escape925"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "chatId": "={{ $('chatID1').first().json.id }}",
+    "text": "=\ud83e\udd16 [[BabySkirts ContentPoster ]] [[Instagram]]\n\n\u274c No new content found.",
+    "additionalFields": {}
+   },
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    1424,
+    976
+   ],
+   "id": "a93d6ab0-16d5-4a32-9075-ec110672de95",
+   "name": "NoContentXInstaNotify1",
+   "webhookId": "8611a2e4-e0c0-467c-83c0-80752efa06d3",
+   "credentials": {
+    "telegramApi": {
+     "id": "vPgYhGUrvMD7FXdw",
+     "name": "Telegram escape925"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "db714570-2657-45bf-b65c-b6550ad9e250",
+       "leftValue": "={{ $('GetRow').item.json.row_number }}",
+       "rightValue": "",
+       "operator": {
+        "type": "number",
+        "operation": "exists",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    1136,
+    912
+   ],
+   "id": "48d3a266-eaaa-4620-b817-4a3dd97da681",
+   "name": "isContentInsta1"
+  },
+  {
+   "parameters": {
+    "operation": "update",
+    "documentId": {
+     "__rl": true,
+     "value": "1xxN_peNIyCjmbwHYT45et11SsTzaYPKa-HE24EdpVe4",
+     "mode": "list",
+     "cachedResultName": "n8n workflows",
+     "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xxN_peNIyCjmbwHYT45et11SsTzaYPKa-HE24EdpVe4/edit?usp=drivesdk"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": 799343923,
+     "mode": "list",
+     "cachedResultName": "babyskits",
+     "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xxN_peNIyCjmbwHYT45et11SsTzaYPKa-HE24EdpVe4/edit#gid=799343923"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "row_number": "={{ $('GetRow').item.json.row_number }}",
+      "instagram": "posted"
+     },
+     "matchingColumns": [
+      "row_number"
+     ],
+     "schema": [
+      {
+       "id": "videoURL",
+       "displayName": "videoURL",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "mediaID",
+       "displayName": "mediaID",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "originalVideoURL",
+       "displayName": "originalVideoURL",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "videoDuration",
+       "displayName": "videoDuration",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "caption",
+       "displayName": "caption",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "renderedVideoFilename",
+       "displayName": "renderedVideoFilename",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "instagram",
+       "displayName": "instagram",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "tiktok",
+       "displayName": "tiktok",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "youtube",
+       "displayName": "youtube",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "x",
+       "displayName": "x",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "facebook",
+       "displayName": "facebook",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "youtube link",
+       "displayName": "youtube link",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "row_number",
+       "displayName": "row_number",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": true,
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    3152,
+    992
+   ],
+   "id": "005f2587-08ca-4ee9-97d8-fd08154e58ff",
+   "name": "UpdateRowInsa1",
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "eZmv7HLQqasJtI43",
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "chatId": "={{ $('chatID').first().json.id }}",
+    "text": "=\ud83d\udcbb [[escap3.925 ContentCreator ]] [[Instagram]]\n\n\u2705 Video has been posted successfully!\n\nTitle: {{ $('metadata2').first().json.caption.title }}\nUrl: {{ $('GetReelInfo').item.json.permalink }}",
+    "additionalFields": {}
+   },
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    3312,
+    992
+   ],
+   "id": "1bd47534-f79d-4490-b520-16b3983269ec",
+   "name": "InstaNotify1",
+   "webhookId": "8611a2e4-e0c0-467c-83c0-80752efa06d3",
+   "credentials": {
+    "telegramApi": {
+     "id": "vPgYhGUrvMD7FXdw",
+     "name": "Telegram escape925"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "=https://graph.facebook.com/v24.0/{{ $('metadata2').item.json.ig_user_id }}/media",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpQueryAuth",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {}
+     ]
+    },
+    "sendBody": true,
+    "contentType": "form-urlencoded",
+    "bodyParameters": {
+     "parameters": [
+      {
+       "name": "media_type",
+       "value": "REELS"
+      },
+      {
+       "name": "video_url",
+       "value": "={{ $('GetRow').item.json.videoURL }}"
+      },
+      {
+       "name": "caption",
+       "value": "={{ $('GetRow').item.json.caption }}"
+      },
+      {
+       "name": "share_to_feed",
+       "value": "true"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.3,
+   "position": [
+    1696,
+    864
+   ],
+   "id": "20f96a6f-e4ba-465d-b916-6a3162619832",
+   "name": "CreateInstaContainer",
+   "credentials": {
+    "httpQueryAuth": {
+     "id": "JpMF2d08CVNUbkM8",
+     "name": "Query Auth FB escape925"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "=https://graph.facebook.com/v24.0/{{ $('metadata2').item.json.ig_user_id }}/media_publish",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpQueryAuth",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {
+       "name": "creation_id",
+       "value": "={{ $('isContainerReady').item.json.id }}"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.3,
+   "position": [
+    2816,
+    912
+   ],
+   "id": "a1374994-4556-4303-903b-7ca046648152",
+   "name": "PublishContainer",
+   "credentials": {
+    "httpQueryAuth": {
+     "id": "JpMF2d08CVNUbkM8",
+     "name": "Query Auth FB escape925"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "url": "=https://graph.facebook.com/v24.0/{{ $('PublishContainer').item.json.id }}",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpQueryAuth",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {
+       "name": "fields",
+       "value": "id,media_type,media_url,permalink"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.3,
+   "position": [
+    2992,
+    992
+   ],
+   "id": "3e1213e6-ba03-426b-8e1b-59c0d7128737",
+   "name": "GetReelInfo",
+   "credentials": {
+    "httpQueryAuth": {
+     "id": "JpMF2d08CVNUbkM8",
+     "name": "Query Auth FB escape925"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "url": "=https://graph.facebook.com/v24.0/{{ $('CreateInstaContainer').item.json.id }}",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpQueryAuth",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {
+       "name": "fields",
+       "value": "status_code"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.3,
+   "position": [
+    1936,
+    864
+   ],
+   "id": "4d2b055a-ef8f-467a-b7dc-af60f4248481",
+   "name": "GetContainerStatus",
+   "credentials": {
+    "httpQueryAuth": {
+     "id": "JpMF2d08CVNUbkM8",
+     "name": "Query Auth FB escape925"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "25c71155-289f-4e2d-853e-c1e974f06e24",
+       "leftValue": "={{ $('GetContainerStatus').item.json.status_code }}",
+       "rightValue": "FINISHED",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    2368,
+    928
+   ],
+   "id": "ce03f7f2-8101-4969-b878-63185bf292b6",
+   "name": "isContainerReady"
+  },
+  {
+   "parameters": {},
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    2672,
+    1008
+   ],
+   "id": "cdf81c65-17b7-426f-9b98-1dc62685e449",
+   "name": "Delay5s",
+   "webhookId": "6c4ee8e0-1e95-40e2-a300-8f39ac50d2e4"
+  },
+  {
+   "parameters": {
+    "chatId": "={{ $('chatID').first().json.id }}",
+    "text": "=\ud83d\udcbb [[escap3.925 ContentCreator ]] [[Instagram]]\n\n\u274c Video was already published!\n\nTitle: {{ $('metadata2').first().json.caption.title }}",
+    "additionalFields": {}
+   },
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    2256,
+    992
+   ],
+   "id": "e0d06edf-51dd-4d53-9b52-e04d0f9e4e41",
+   "name": "AlreadyPublishedNotify",
+   "webhookId": "8611a2e4-e0c0-467c-83c0-80752efa06d3",
+   "credentials": {
+    "telegramApi": {
+     "id": "vPgYhGUrvMD7FXdw",
+     "name": "Telegram escape925"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "4d7df480-9ce1-43ea-a5e6-22cc64dc6f5e",
+       "leftValue": "={{ $json.status_code }}",
+       "rightValue": "PUBLISHED",
+       "operator": {
+        "type": "string",
+        "operation": "notEquals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    2112,
+    928
+   ],
+   "id": "5b5880e7-54b0-4b07-a51a-cdce9516d5a6",
+   "name": "isNotPublished"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "a0b40381-f86a-4535-865b-dd2ba43d7e69",
+       "leftValue": "={{ $('Webhook').item.json.body.type }}",
+       "rightValue": "post.completed",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.filter",
+   "typeVersion": 2.3,
+   "position": [
+    2800,
+    1344
+   ],
+   "id": "918d70ef-5626-47f9-b1b5-3f7014d87ae8",
+   "name": "FilterPostCompleted"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "cfbefcd9-5aa4-4f42-9c52-841efb8dd67a",
+       "leftValue": "={{ $('Webhook').item.json.body.data.status }}",
+       "rightValue": "COMPLETED",
+       "operator": {
+        "type": "string",
+        "operation": "notEquals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    3008,
+    1344
+   ],
+   "id": "af6a3f6f-de81-4673-afa7-9556bc2d315a",
+   "name": "isPostSuccess"
+  },
+  {
+   "parameters": {
+    "updates": [
+     "message"
+    ],
+    "additionalFields": {
+     "chatIds": "883882109"
+    }
+   },
+   "type": "n8n-nodes-base.telegramTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    -352,
+    -48
+   ],
+   "id": "85aa41ce-fca7-477a-972e-c3456a950e7f",
+   "name": "Telegram Trigger",
+   "webhookId": "6b14a81c-01b3-4398-af0a-5663512ea078",
+   "credentials": {
+    "telegramApi": {
+     "id": "vPgYhGUrvMD7FXdw",
+     "name": "Telegram escape925"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://downcut.pvt.iysynergy.com/api/info",
+    "sendBody": true,
+    "specifyBody": "keypair",
+    "contentType": "json",
+    "bodyParameters": {
+     "parameters": [
+      {
+       "name": "url",
+       "value": "={{ $('DownloadAssistant').item.json.output.download.input }}"
+      }
+     ]
+    },
+    "options": {
+     "timeout": 120000,
+     "response": {
+      "response": {
+       "neverError": true,
+       "responseFormat": "json"
+      }
+     }
+    }
+   },
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.3,
+   "position": [
+    752,
+    -32
+   ],
+   "id": "5f75b3fb-e1a4-411a-92ed-21a1f5f5c992",
+   "name": "GetVideoMetadata",
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "jsCode": "// GetVideoMetadata now calls downcut POST /api/info (uses downcut's Instagram cookies).\n// downcut returns {title, uploader, duration, thumbnail, webpageUrl, extractor, ...} or {error}.\n// It has no `id`, so derive the same id yt-dlp used (keeps Sheet mediaID / duplicate checks stable).\nconst m = $json;\nif (m.error) {\n  throw new Error(`downcut /api/info failed: ${m.error}`);\n}\nconst url = m.webpageUrl;\nif (!url) {\n  throw new Error(`downcut /api/info returned no webpageUrl: ${JSON.stringify(m).slice(0, 300)}`);\n}\n\nfunction deriveId(u) {\n  const patterns = [\n    /instagram\\.com\\/(?:[^/]+\\/)?(?:reels?|p|tv)\\/([A-Za-z0-9_-]+)/, // Instagram shortcode\n    /youtube\\.com\\/(?:shorts|live|embed)\\/([A-Za-z0-9_-]{11})/,      // YouTube shorts/live/embed\n    /[?&]v=([A-Za-z0-9_-]{11})/,                                      // YouTube watch?v=\n    /youtu\\.be\\/([A-Za-z0-9_-]{11})/,                                 // YouTube short link\n    /tiktok\\.com\\/.*\\/(?:video|photo)\\/(\\d+)/,                        // TikTok\n  ];\n  for (const re of patterns) {\n    const hit = u.match(re);\n    if (hit) return hit[1];\n  }\n  return null;\n}\n\nconst id = deriveId(url);\nif (!id) {\n  throw new Error(`Could not derive a media id from ${url}`);\n}\n\nreturn [\n  {\n    json: {\n      id,\n      title: m.title,\n      uploader: m.uploader,\n      duration: m.duration,\n      thumbnail: m.thumbnail,\n      url,\n      extractor: m.extractor,\n    },\n  },\n];\n"
+   },
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1008,
+    -32
+   ],
+   "id": "95ff30fe-06de-482b-bfd1-6e2302d007e5",
+   "name": "ParseMetadataToRealJson"
+  },
+  {
+   "parameters": {
+    "assignments": {
+     "assignments": [
+      {
+       "id": "98fc04db-bc23-4c35-a8da-5f78207bcbdb",
+       "name": "mediaID",
+       "value": "={{  $('ParseMetadataToRealJson').item.json.id }}",
+       "type": "string"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.5,
+   "position": [
+    2128,
+    -64
+   ],
+   "id": "b05bb96c-5ba5-44e0-bd79-6452470ef342",
+   "name": "SetFields"
+  },
+  {
+   "parameters": {
+    "chatId": "={{ $('chatID').item.json.id }}",
+    "text": "=\ud83d\udcbb [[escap3.925 ContentCreator ]]  \ud83d\ude80 \n\nWorkflow has been triggered.  \n\nInstagram url: `{{ $('DownloadAssistant').item.json.output.download.input }}`\nSchedule: {{ $('DownloadAssistant').item.json.output.publish.schedule }}\nSource: {{ $('DownloadAssistant').item.json.output.metadata.credit }}\nSocial Platforms: {{ $('DownloadAssistant').item.json.output.publish.social_media }}",
+    "additionalFields": {}
+   },
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    1792,
+    -64
+   ],
+   "id": "bbe59cab-a06c-4d28-bf12-9208b94269c0",
+   "name": "StartWorkflowNotify",
+   "webhookId": "17edc888-7d82-4ad8-938a-8f013a0ad5bc",
+   "credentials": {
+    "telegramApi": {
+     "id": "vPgYhGUrvMD7FXdw",
+     "name": "Telegram escape925"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "fileSelector": "=/home/node/.n8n-files/audio_{{ $execution.id }}.wav",
+    "options": {}
+   },
+   "type": "n8n-nodes-base.readWriteFile",
+   "typeVersion": 1.1,
+   "position": [
+    4288,
+    -48
+   ],
+   "id": "b29359e5-1f15-4233-a2c3-7587428f9b3e",
+   "name": "ReadAudio"
+  },
+  {
+   "parameters": {
+    "command": "=ffmpeg -y \\\n  -i /home/node/.n8n-files/input_{{ $execution.id }}.mp4 \\\n  -vn \\\n  -ac 1 \\\n  -ar 16000 \\\n  -c:a pcm_s16le \\\n  /home/node/.n8n-files/audio_{{ $execution.id }}.wav \\\n&& rm -f /home/node/.n8n-files/input_{{ $execution.id }}.mp4 /home/node/.n8n-files/output_{{ $execution.id }}.mp4"
+   },
+   "type": "n8n-nodes-base.executeCommand",
+   "typeVersion": 1,
+   "position": [
+    4096,
+    -48
+   ],
+   "id": "1dce7c62-5c9f-4b03-a90f-fbfb09998057",
+   "name": "ConvertToAudio"
+  },
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "3c5b2d39-content-creator",
+    "options": {}
+   },
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2.1,
+   "position": [
+    2960,
+    1744
+   ],
+   "id": "91624566-3bee-41ee-8fcc-8df751319a94",
+   "name": "WebhookX",
+   "webhookId": "3c5b2d39-8031-412f-8c74-5181c378aa3b"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "f42f955b-a80a-4b89-981e-d671ae4ca78c",
+       "leftValue": "={{ $('WebhookX').item.json.body[0].state }}",
+       "rightValue": "PUBLISHED",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      },
+      {
+       "id": "cb6fd33b-001e-4f8a-abd7-1144d9575f10",
+       "leftValue": "={{ $('WebhookX').item.json.body[0].integration.providerIdentifier }}",
+       "rightValue": "X",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    3232,
+    1744
+   ],
+   "id": "3f3adcf3-0724-48a2-b7a0-228e4a74b2de",
+   "name": "isPublishedX"
+  },
+  {
+   "parameters": {
+    "chatId": "={{ $('chatID').first().json.id }}",
+    "text": "=\ud83d\udcbb [[escap3.925 ContentCreator ]] X\n\n\u2705 Posted Successfully!\n\n{{ $('WebhookX').item.json.body[0].releaseURL }}",
+    "additionalFields": {}
+   },
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    3488,
+    1728
+   ],
+   "id": "0c6b028b-ddfc-42fd-9b0f-9d8ec46256bc",
+   "name": "XNotify1",
+   "webhookId": "8611a2e4-e0c0-467c-83c0-80752efa06d3",
+   "credentials": {
+    "telegramApi": {
+     "id": "vPgYhGUrvMD7FXdw",
+     "name": "Telegram escape925"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://downcut.pvt.iysynergy.com/api/jobs",
+    "sendBody": true,
+    "bodyParameters": {
+     "parameters": [
+      {
+       "name": "url",
+       "value": "={{ $('ParseMetadataToRealJson').item.json.url }}"
+      },
+      {
+       "name": "type",
+       "value": "video"
+      },
+      {
+       "name": "quality",
+       "value": "best"
+      }
+     ]
+    },
+    "options": {
+     "allowUnauthorizedCerts": false
+    }
+   },
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    2944,
+    -64
+   ],
+   "id": "49a81e11-e91e-4313-a41e-61d4b698c399",
+   "name": "StartDownloadJob"
+  },
+  {
+   "parameters": {
+    "url": "=https://downcut.pvt.iysynergy.com/api/jobs/{{ $('StartDownloadJob').item.json.id }}",
+    "options": {
+     "allowUnauthorizedCerts": false
+    }
+   },
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    3216,
+    -272
+   ],
+   "id": "f603a1bc-dfaf-44e1-b222-3d910be9851e",
+   "name": "CheckDownloadStatus"
+  },
+  {
+   "parameters": {
+    "url": "=https://downcut.pvt.iysynergy.com/api/jobs/{{ $('StartDownloadJob').item.json.id }}/file",
+    "options": {
+     "allowUnauthorizedCerts": false
+    }
+   },
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.5,
+   "position": [
+    3728,
+    -288
+   ],
+   "id": "2bd4f6ec-1f8d-4db4-8ff9-37a36d97adc2",
+   "name": "DownloadVIdeo"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "9f55f899-4ade-4b7e-853f-419d1204397d",
+       "leftValue": "={{ $('CheckDownloadStatus').item.json.status }}",
+       "rightValue": "done",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    3376,
+    -272
+   ],
+   "id": "ece18ced-a3e9-4d41-b46d-2c01ca58d0a9",
+   "name": "isDownloadJobDone"
+  },
+  {
+   "parameters": {},
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    3536,
+    -144
+   ],
+   "id": "86b3a1a4-fcd5-4682-a39c-96a90b48fb83",
+   "name": "Wait4Job",
+   "webhookId": "266f2950-0a44-4de8-bd05-ff46bf256413"
+  },
+  {
+   "parameters": {
+    "chatId": "=883882109",
+    "text": "=\ud83e\udd16 [[BabySkirts ContentPoster ]] [[Instagram]]\n\n\ud83d\udfe7 Instagram is disabled temporarily. \ud83d\udfe7",
+    "additionalFields": {}
+   },
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    736,
+    1056
+   ],
+   "id": "fa448577-70fd-4e97-86db-af79f4fa2b96",
+   "name": "InstaIsDisabled",
+   "webhookId": "8611a2e4-e0c0-467c-83c0-80752efa06d3",
+   "credentials": {
+    "telegramApi": {
+     "id": "vPgYhGUrvMD7FXdw",
+     "name": "Telegram escape925"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "da9c6949-974c-4dc9-95f3-bb0cef7c3808",
+       "leftValue": "={{ $('CheckDownloadStatus').item.json.status }}",
+       "rightValue": "error",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      },
+      {
+       "id": "d9d4ae27-4eb3-4d5c-9f07-719f14e1df8b",
+       "leftValue": "={{ $runIndex }}",
+       "rightValue": 120,
+       "operator": {
+        "type": "number",
+        "operation": "gte"
+       }
+      }
+     ],
+     "combinator": "or"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   },
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    3536,
+    -16
+   ],
+   "id": "d041a095-9c5b-4331-8d57-7d642604a229",
+   "name": "isDownloadJobFailed"
+  },
+  {
+   "parameters": {
+    "chatId": "={{ $('chatID').item.json.id }}",
+    "text": "=\ud83d\udcbb [[escap3.925 ContentCreator ]]  \u274c\n\nDownload job failed.\n\nURL: {{ $('ParseMetadataToRealJson').item.json.url }}\nJob: {{ $('StartDownloadJob').item.json.id }}\nStatus: {{ $('CheckDownloadStatus').item.json.status }}\nReason: {{ $('CheckDownloadStatus').item.json.error || ('Timed out after 120 status checks (~10 min)') }}",
+    "additionalFields": {
+     "reply_to_message_id": "={{ $('chatID').first().json.messageID }}"
+    }
+   },
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    3776,
+    -16
+   ],
+   "id": "9d46f169-c5ef-49e8-adca-a9b1e92fa8a0",
+   "name": "DownloadFailedNotify2",
+   "webhookId": "c9284839-c1d4-4718-8fa9-b086f02d998b",
+   "credentials": {
+    "telegramApi": {
+     "id": "vPgYhGUrvMD7FXdw",
+     "name": "Telegram escape925"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "chatId": "={{ $('chatID').first().json.id }}",
+    "text": "=\ud83d\udcbb [[escap3.925 ContentCreator ]] [[X]]\n\n\ud83d\udfe7 X skipped: Postiz step `{{ $prevNode.name }}` failed (homelab/Postiz unreachable?). Other platforms continue.\n\nError: {{ String($json.error?.message ?? $json.error ?? 'unknown').slice(0, 300) }}",
+    "additionalFields": {
+     "reply_to_message_id": "={{ $('chatID').first().json.messageID }}"
+    }
+   },
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    1904,
+    1952
+   ],
+   "id": "8a5f1963-6a87-4027-82a6-468f3cd39938",
+   "name": "XSkippedNotify",
+   "webhookId": "a26501d9-9f11-4c5b-84dd-4688249ad118",
+   "credentials": {
+    "telegramApi": {
+     "id": "vPgYhGUrvMD7FXdw",
+     "name": "Telegram escape925"
+    }
+   }
+  }
+ ],
+ "connections": {
+  "OpenAI Chat Model": {
+   "ai_languageModel": [
+    [
+     {
+      "node": "DownloadAssistant",
+      "type": "ai_languageModel",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Structured Output Parser": {
+   "ai_outputParser": [
+    [
+     {
+      "node": "DownloadAssistant",
+      "type": "ai_outputParser",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "DownloadAssistant": {
+   "main": [
+    [
+     {
+      "node": "isOutputBad",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "InstaDownloader": {
+   "main": [
+    []
+   ]
+  },
+  "Write Files from Disk": {
+   "main": [
+    [
+     {
+      "node": "ConvertVideo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "ConvertVideo": {
+   "main": [
+    [
+     {
+      "node": "ReadFiles from Disk",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "ReadFiles from Disk": {
+   "main": [
+    [
+     {
+      "node": "UploadVideo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "GetRows": {
+   "main": [
+    [
+     {
+      "node": "isDuplicateContent",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "UploadVideo": {
+   "main": [
+    [
+     {
+      "node": "ConvertToAudio",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "metadata": {
+   "main": [
+    [
+     {
+      "node": "AppendRow",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Transcribe": {
+   "main": [
+    [
+     {
+      "node": "CaptionAssistant",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "CaptionAssistant": {
+   "main": [
+    [
+     {
+      "node": "metadata",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "OpenAI Chat Model1": {
+   "ai_languageModel": [
+    [
+     {
+      "node": "CaptionAssistant",
+      "type": "ai_languageModel",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "AppendRow": {
+   "main": [
+    [
+     {
+      "node": "isPostLater",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "isPostLater": {
+   "main": [
+    [
+     {
+      "node": "SavedNotify",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "GetRow",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "GetRow": {
+   "main": [
+    [
+     {
+      "node": "metadata2",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "metadata2": {
+   "main": [
+    [
+     {
+      "node": "Switch",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Upload a video": {
+   "main": [
+    [
+     {
+      "node": "SetUplaodID",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "SetUplaodID": {
+   "main": [
+    [
+     {
+      "node": "Get a video",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "GetFBPageID": {
+   "main": [
+    [
+     {
+      "node": "GetInstaAccountID_escape925",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "GetInstaAccountID_escape925": {
+   "main": [
+    [
+     {
+      "node": "InstagramID",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "UploadInstaVideo": {
+   "main": [
+    [
+     {
+      "node": "CheckReelStatus",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "CheckReelStatus": {
+   "main": [
+    [
+     {
+      "node": "isVideoReady",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "isVideoReady": {
+   "main": [
+    [
+     {
+      "node": "InstaPost",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Wait5s",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Wait5s": {
+   "main": [
+    [
+     {
+      "node": "isPublished",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "isPublished": {
+   "main": [
+    [
+     {
+      "node": "Stop and Error",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "CheckReelStatus",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "InstaPost": {
+   "main": [
+    [
+     {
+      "node": "FetchReelDetails",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Upload media": {
+   "main": [
+    [
+     {
+      "node": "MergeTikTok",
+      "type": "main",
+      "index": 1
+     }
+    ]
+   ]
+  },
+  "Get connected accounts": {
+   "main": [
+    [
+     {
+      "node": "FilterEscap3925",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "FilterEscap3925": {
+   "main": [
+    [
+     {
+      "node": "MergeTikTok",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "DownloadVideoYT": {
+   "main": [
+    [
+     {
+      "node": "Upload a video",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "DownloadVideoTikTok": {
+   "main": [
+    [
+     {
+      "node": "Upload media",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "MergeTikTok": {
+   "main": [
+    [
+     {
+      "node": "Schedule a post1",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "FilterX": {
+   "main": [
+    [
+     {
+      "node": "MergeX",
+      "type": "main",
+      "index": 1
+     }
+    ]
+   ]
+  },
+  "MergeX": {
+   "main": [
+    [
+     {
+      "node": "XPost",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "GetPostizIntegrations": {
+   "main": [
+    [
+     {
+      "node": "FilterX",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "XSkippedNotify",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "DownloadVideoX": {
+   "main": [
+    [
+     {
+      "node": "UploadVideoX",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "UploadVideoX": {
+   "main": [
+    [
+     {
+      "node": "MergeX",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "XSkippedNotify",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "isOutputBad": {
+   "main": [
+    [
+     {
+      "node": "MalformedChatInputNotify",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "GetVideoMetadata",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "chatID": {
+   "main": [
+    [
+     {
+      "node": "DownloadAssistant",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "isDuplicateContent": {
+   "main": [
+    [
+     {
+      "node": "DuplicateContent",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "StartDownloadJob",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Switch": {
+   "main": [
+    [
+     {
+      "node": "DownloadVideoYT",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "InstaIsDisabled",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "DownloadVideoTikTok",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Get connected accounts",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "GetPostizIntegrations",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "DownloadVideoX",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Get a video": {
+   "main": [
+    [
+     {
+      "node": "UpdateRowYT",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "FetchReelDetails": {
+   "main": [
+    [
+     {
+      "node": "UpdateRowInsta",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Schedule a post1": {
+   "main": [
+    [
+     {
+      "node": "UpdateRowTikTok",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Error Trigger": {
+   "main": [
+    [
+     {
+      "node": "UnexpectedExceptionNotify",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "UpdateRowYT": {
+   "main": [
+    [
+     {
+      "node": "YTNotify",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "UpdateRowInsta": {
+   "main": [
+    [
+     {
+      "node": "InstaNotify",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "UpdateRowTikTok": {
+   "main": [
+    [
+     {
+      "node": "TikTokNotify",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Update row in sheet": {
+   "main": [
+    [
+     {
+      "node": "XNotify",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "GetRowToDelete": {
+   "main": [
+    [
+     {
+      "node": "isRowNotFound",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "isRowNotFound": {
+   "main": [
+    [
+     {
+      "node": "DeleteFailedNotify",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "DeleteVideo",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "DeleteRow",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "DeleteVideo": {
+   "main": [
+    [
+     {
+      "node": "Merge",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "DeleteRow": {
+   "main": [
+    [
+     {
+      "node": "Merge",
+      "type": "main",
+      "index": 1
+     }
+    ]
+   ]
+  },
+  "Merge": {
+   "main": [
+    [
+     {
+      "node": "DeleteNotify",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "isMarkedForDeletion": {
+   "main": [
+    [
+     {
+      "node": "GetRowToDelete",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "StartWorkflowNotify",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "XPost": {
+   "main": [
+    [
+     {
+      "node": "Update row in sheet",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "XSkippedNotify",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Webhook": {
+   "main": [
+    [
+     {
+      "node": "FilterPostCompleted",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "isContentInsta1": {
+   "main": [
+    [
+     {
+      "node": "CreateInstaContainer",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "NoContentXInstaNotify1",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "UpdateRowInsa1": {
+   "main": [
+    []
+   ]
+  },
+  "CreateInstaContainer": {
+   "main": [
+    [
+     {
+      "node": "GetContainerStatus",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "PublishContainer": {
+   "main": [
+    [
+     {
+      "node": "GetReelInfo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "GetReelInfo": {
+   "main": [
+    [
+     {
+      "node": "UpdateRowInsa1",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "GetContainerStatus": {
+   "main": [
+    [
+     {
+      "node": "isNotPublished",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "isContainerReady": {
+   "main": [
+    [
+     {
+      "node": "PublishContainer",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Delay5s",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Delay5s": {
+   "main": [
+    [
+     {
+      "node": "GetContainerStatus",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "isNotPublished": {
+   "main": [
+    [
+     {
+      "node": "isContainerReady",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "AlreadyPublishedNotify",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "FilterPostCompleted": {
+   "main": [
+    [
+     {
+      "node": "isPostSuccess",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "isPostSuccess": {
+   "main": [
+    [
+     {
+      "node": "TikTokNotify1",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Telegram Trigger": {
+   "main": [
+    [
+     {
+      "node": "chatID",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "GetVideoMetadata": {
+   "main": [
+    [
+     {
+      "node": "ParseMetadataToRealJson",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "ParseMetadataToRealJson": {
+   "main": [
+    [
+     {
+      "node": "isMarkedForDeletion",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "SetFields": {
+   "main": [
+    [
+     {
+      "node": "GetRows",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "StartWorkflowNotify": {
+   "main": [
+    [
+     {
+      "node": "SetFields",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "ReadAudio": {
+   "main": [
+    [
+     {
+      "node": "Transcribe",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "ConvertToAudio": {
+   "main": [
+    [
+     {
+      "node": "ReadAudio",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "WebhookX": {
+   "main": [
+    [
+     {
+      "node": "isPublishedX",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "isPublishedX": {
+   "main": [
+    [
+     {
+      "node": "XNotify1",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "StartDownloadJob": {
+   "main": [
+    [
+     {
+      "node": "CheckDownloadStatus",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "CheckDownloadStatus": {
+   "main": [
+    [
+     {
+      "node": "isDownloadJobDone",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "isDownloadJobDone": {
+   "main": [
+    [
+     {
+      "node": "DownloadVIdeo",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "isDownloadJobFailed",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Wait4Job": {
+   "main": [
+    [
+     {
+      "node": "CheckDownloadStatus",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "DownloadVIdeo": {
+   "main": [
+    [
+     {
+      "node": "Write Files from Disk",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "isDownloadJobFailed": {
+   "main": [
+    [
+     {
+      "node": "DownloadFailedNotify2",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Wait4Job",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "saveExecutionProgress": true,
+  "executionTimeout": 1800
+ }
+}

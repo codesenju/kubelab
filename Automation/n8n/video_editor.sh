@@ -175,7 +175,7 @@ ffmpeg -y -i "$INPUT_FILE" -i "$WATERMARK_FILE" -filter_complex "
           unsharp=5:5:0.7[filtered];
     [1:v]scale=iw*${WATERMARK_SCALE}:-1,format=rgba,colorchannelmixer=aa=${WATERMARK_OPACITY}[watermark];
     [filtered][watermark]overlay=${WM_OVERLAY}
-" -c:a copy -c:v libx264 -crf "$CRF_VALUE" "$OUTPUT_FILE"
+" -c:a copy -c:v libx264 -threads 2 -crf "$CRF_VALUE" "$OUTPUT_FILE"
 
 # Check if successful
 if [[ $? -eq 0 ]]; then

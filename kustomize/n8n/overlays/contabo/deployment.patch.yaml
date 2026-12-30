@@ -26,14 +26,20 @@ spec:
             - containerPort: 5678
           resources:
             requests:
-              memory: "768Mi"
+              memory: "1Gi"
               cpu: "1024m"
             limits:
-              memory: "2Gi"
-              cpu: "1256m"
+              memory: "3Gi"
+              cpu: "3000m"
           env:
             - name: NODE_OPTIONS
               value: "--max-old-space-size=1024"
+            # Keep video/audio binaries on disk instead of in memory
+            - name: N8N_DEFAULT_BINARY_DATA_MODE
+              value: "filesystem"
+            # Max 4 concurrent production executions; extra runs queue
+            - name: N8N_CONCURRENCY_PRODUCTION_LIMIT
+              value: "4"
             - name: GENERIC_TIMEZONE
               value: "UTC"
             - name: TZ
