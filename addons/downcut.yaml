@@ -25,7 +25,7 @@
               targetRevision: main
               kustomize:
                 images:
-                  - IMAGE_TEMPLATE={{ registry_domain }}/kubelab/downcut:stable
+                  - IMAGE_TEMPLATE={{ registry_domain }}/kubelab/downcut:20261231-bb6634c
                 commonLabels:
                   app.kubernetes.io/instance: downcut
             destination:
