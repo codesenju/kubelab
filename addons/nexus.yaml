@@ -58,6 +58,8 @@
             namespace: "{{ target_namespace }}"
           spec:
             name: nexus
+            # Keep the registry DB schedulable when a host is down (class lives in kustomize/nexus/base)
+            priorityClassName: infra-critical
             # db version must be compatiable with the backup db version
             # using tensorchord image that comes with vchord
             # image: ghcr.io/cloudnative-pg/postgresql:16-standard-trixie

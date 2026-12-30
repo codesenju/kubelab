@@ -1,0 +1,20 @@
+# Keep RustFS running when a Proxmox host goes down: high scheduling priority
+# and move off an unreachable/not-ready node after 60s instead of the 300s default.
+# The data PV is NFS on TrueNAS, so the replacement pod can mount it on any node.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rustfs
+spec:
+  template:
+    spec:
+      priorityClassName: infra-critical
+      tolerations:
+        - key: node.kubernetes.io/unreachable
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 60
+        - key: node.kubernetes.io/not-ready
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 60

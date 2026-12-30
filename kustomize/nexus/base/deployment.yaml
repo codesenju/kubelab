@@ -12,7 +12,18 @@ spec:
       labels:
         app: nexus-repo
     spec:
-      priorityClassName: high-priority
+      # infra-critical: see priority-class.yaml. Short NoExecute tolerations move
+      # Nexus off an unreachable node after 60s (default 300s); it has no volume.
+      priorityClassName: infra-critical
+      tolerations:
+        - key: node.kubernetes.io/unreachable
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 60
+        - key: node.kubernetes.io/not-ready
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 60
       initContainers:
         - name: wait-for-postgres
           image: busybox:1.36

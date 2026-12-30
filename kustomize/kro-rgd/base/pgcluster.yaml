@@ -15,6 +15,7 @@ spec:
       # At the time of writing, is only compatible with pgvecto.rs <0.4. Latest postgres image with that version is 16.5.
       image: string | default="ghcr.io/cloudnative-pg/postgresql:16-standard-trixie" # UID 26, GID 102
       instances: integer | default=1
+      priorityClassName: string | default="" description="Pod PriorityClass for the Postgres instances, e.g. infra-critical"
       resources:
         requests:
           memory: string | default="512Mi"
@@ -125,6 +126,7 @@ spec:
         spec:
           imageName: ${schema.spec.image}
           instances: ${schema.spec.instances}
+          priorityClassName: ${schema.spec.priorityClassName}
           resources:
             requests:
               memory: ${schema.spec.resources.requests.memory}
@@ -184,6 +186,7 @@ spec:
         spec:
           imageName: ${schema.spec.image}
           instances: ${schema.spec.instances}
+          priorityClassName: ${schema.spec.priorityClassName}
           resources:
             requests:
               memory: ${schema.spec.resources.requests.memory}

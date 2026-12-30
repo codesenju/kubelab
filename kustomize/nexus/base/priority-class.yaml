@@ -1,0 +1,12 @@
+# Cluster-wide class for core infra that other apps depend on (Nexus image
+# registry, its Postgres, RustFS object storage). Higher than high-priority (20)
+# so these pods can preempt regular workloads when a Proxmox host is down and
+# the surviving nodes are short on capacity. Lower than longhorn/system classes.
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: infra-critical
+value: 1000000
+globalDefault: false
+preemptionPolicy: PreemptLowerPriority
+description: "Core homelab infra (nexus, nexus-postgres, rustfs) that must keep running when a host is down."
