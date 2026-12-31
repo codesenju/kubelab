@@ -1,0 +1,15 @@
+# Cilium Helm values for the kubelab homelab cluster (release "cilium", ns kube-system).
+# Reconstructed 2026-12-31 from the live cilium-config: rendering chart 1.19.1 with
+# these values matched the running install (kubectl diff clean). Upgrade with:
+#   helm upgrade cilium cilium/cilium --version <x.y.z> -n kube-system -f helm/cilium-values.yaml
+# Upgraded 1.19.1 -> 1.19.12 (fixes stale service backends after resync, cilium#45198).
+cluster:
+  name: default
+operator:
+  replicas: 1
+kubeProxyReplacement: "false"
+bpf:
+  tc:
+    priority: 2
+hubble:
+  enabled: false
