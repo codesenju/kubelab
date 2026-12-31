@@ -539,6 +539,9 @@
                       password: "{{ postiz_db_password }}"
                       database: "{{ postiz_db_name }}"
                   env:
+                    # Cluster has no IPv6 egress; Node 22 dual-stack autoselect gives IPv4 only 250ms,
+                    # so slower connects (e.g. oauth2.googleapis.com for Google login) time out.
+                    NODE_OPTIONS: "--no-network-family-autoselection --dns-result-order=ipv4first"
                     # === Storage Settings
                     STORAGE_PROVIDER: local
                     UPLOAD_DIRECTORY: /uploads
