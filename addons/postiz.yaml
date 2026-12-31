@@ -520,7 +520,7 @@
                 releaseName: postiz
                 values: |
                   image:
-                    tag: v2.21.6
+                    tag: v2.31.0
                   resources:
                     requests:
                       cpu: 128m
@@ -652,7 +652,7 @@
                      # LINK_DRIP_SHORT_LINK_DOMAIN: "dripl.ink"
                   extraContainers:
                     - name: backend
-                      image: "ghcr.io/gitroomhq/postiz-app:v2.21.6"
+                      image: "ghcr.io/gitroomhq/postiz-app:v2.31.0"
                       command:
                         - sh
                         - -c
