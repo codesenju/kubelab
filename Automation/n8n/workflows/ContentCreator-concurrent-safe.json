@@ -1,5 +1,5 @@
 {
- "name": "Escap3.925 - ContentCreator (concurrent-safe)",
+ "name": "Escap3.925 - ContentCreator",
  "nodes": [
   {
    "parameters": {
@@ -127,7 +127,7 @@
   },
   {
    "parameters": {
-    "command": "=./video_editor.sh \\\n-i /home/node/.n8n-files/input_{{ $execution.id }}.mp4 \\\n-o /home/node/.n8n-files/output_{{ $execution.id }}.mp4 \\\n--blur {{ $('DownloadAssistant').first().json.output.edit.blur_intensity }} \\\n--wm-position {{ $('DownloadAssistant').first().json.output.edit.watermark_position }} \\\n--wm-opacity {{ $('DownloadAssistant').first().json.output.edit.watermark_opacity }} \\\n--wm-scale {{ $('DownloadAssistant').first().json.output.edit.watermark_scale }} \\\n--wm-spacing {{ $('DownloadAssistant').first().json.output.edit.watermark_spacing }} \\\n--blue-tint {{ $('DownloadAssistant').first().json.output.edit.blue_tint }} \\\n--filter-strength {{ $('DownloadAssistant').first().json.output.edit.filter_strength }} \\\n--crf {{ $('DownloadAssistant').first().json.output.edit.crf }} \\\n--crop-percent {{ $('DownloadAssistant').first().json.output.edit.crop_percentage }} \\\n--crop-position {{ $('DownloadAssistant').first().json.output.edit.crop_position }}"
+    "command": "=video_editor.sh \\\n-i /home/node/.n8n-files/input_{{ $execution.id }}.mp4 \\\n-o /home/node/.n8n-files/output_{{ $execution.id }}.mp4 \\\n--blur {{ $('DownloadAssistant').first().json.output.edit.blur_intensity }} \\\n--wm-position {{ $('DownloadAssistant').first().json.output.edit.watermark_position }} \\\n--wm-opacity {{ $('DownloadAssistant').first().json.output.edit.watermark_opacity }} \\\n--wm-scale {{ $('DownloadAssistant').first().json.output.edit.watermark_scale }} \\\n--wm-spacing {{ $('DownloadAssistant').first().json.output.edit.watermark_spacing }} \\\n--blue-tint {{ $('DownloadAssistant').first().json.output.edit.blue_tint }} \\\n--filter-strength {{ $('DownloadAssistant').first().json.output.edit.filter_strength }} \\\n--crf {{ $('DownloadAssistant').first().json.output.edit.crf }} \\\n--crop-percent {{ $('DownloadAssistant').first().json.output.edit.crop_percentage }} \\\n--crop-position {{ $('DownloadAssistant').first().json.output.edit.crop_position }}"
    },
    "type": "n8n-nodes-base.executeCommand",
    "typeVersion": 1,
@@ -4803,6 +4803,8 @@
  },
  "settings": {
   "executionOrder": "v1",
+  "availableInMCP": false,
+  "binaryMode": "separate",
   "saveExecutionProgress": true,
   "executionTimeout": 1800
  }
