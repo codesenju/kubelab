@@ -104,7 +104,7 @@
               targetRevision: main
               kustomize:
                 images:
-                  - n8n_image=docker.io/codesenju/n8n:2.36.7-r2
+                  - n8n_image=docker.io/codesenju/n8n:2.49.9
                 labels:
                   app.kubernetes.io/instance: n8n
                 patches:

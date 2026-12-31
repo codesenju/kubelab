@@ -119,7 +119,7 @@ elif [[ "$input" =~ ^[a-zA-Z0-9_-]{11}$ ]]; then
 elif [[ "$input" =~ ^https?://(www\.)?tiktok\.com/@[^/]+/video/[0-9]+(\?.*)?$ ]]; then
   url="$input"
   platform="tiktok"
-elif [[ "$input" =~ ^https?://(vm\.)?tiktok\.com/[^/]+/?(\?.*)?$ ]]; then
+elif [[ "$input" =~ ^https?://(v[mt]\.)?tiktok\.com/[^/]+/?(\?.*)?$ ]]; then
   url=$(curl -Ls -o /dev/null -w %{url_effective} "$input")
   platform="tiktok"
 else

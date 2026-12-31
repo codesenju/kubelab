@@ -1,7 +1,7 @@
 # Keep n8n version configurable while removing build-only npm afterward.
 FROM alpine:3.24
 # ARG must follow FROM, otherwise it is empty in the build stage and npm installs the latest n8n
-ARG N8N_VERSION=2.36.7
+ARG N8N_VERSION=2.49.9
 
 RUN adduser -D -h /home/node node
 WORKDIR /home/node/.n8n-files
